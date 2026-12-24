@@ -1,0 +1,26 @@
+{
+  "name": "AirPlay",
+  "version": "0.1.0",
+  "description": "AirPlay 接收（上游 rbouteiller/airplay-esp32 v0.2.1 裁剪移植；协议核心 rtsp/hap/plist/ptp + 音频链 + compat 桩；Non-commercial，见 UPSTREAM_LICENSE）",
+  "frameworks": "*",
+  "platforms": "espressif32",
+  "dependencies": {},
+  "build_flags": [
+    "-Ilib/AirPlay/compat",
+    "-Ilib/AirPlay/src",
+    "-Ilib/AirPlay/src/audio",
+    "-Ilib/AirPlay/src/rtsp",
+    "-Ilib/AirPlay/src/hap",
+    "-Ilib/AirPlay/src/plist",
+    "-Ilib/AirPlay/src/net",
+    "-D CONFIG_SPIRAM=1",
+    "-D CONFIG_FREERTOS_UNICORE=0",
+    "-D CONFIG_OUTPUT_SAMPLE_RATE_HZ=44100",
+    "-D CONFIG_RESAMPLER_TAPS=28",
+    "-D CONFIG_AIRPLAY_TIMING_THRESHOLD_MS=25",
+    "-D CONFIG_AIRPLAY_RT_TIMING_THRESHOLD_MS=50",
+    "-D CONFIG_LWIP_TCP_WND_DEFAULT=5760",
+    "-D CONFIG_BT_A2DP_ENABLE=0",
+    "-Wno-unused-variable"
+  ]
+}

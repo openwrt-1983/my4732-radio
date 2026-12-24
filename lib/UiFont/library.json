@@ -1,0 +1,8 @@
+{
+    "name": "UiFont",
+    "version": "1.0.0",
+    "description": "UI 字体大小档位访问器（标准/大字两档，docs/字体大小切换方案.md）",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

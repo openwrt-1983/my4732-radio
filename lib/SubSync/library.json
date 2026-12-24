@@ -1,0 +1,8 @@
+{
+    "name": "SubSync",
+    "version": "1.0.0",
+    "description": "订阅强制刷新进度/结果模型与纯函数（docs/播放中刷新订阅方案.md）；请求/执行实现在 main.cpp",
+    "license": "MIT",
+    "frameworks": "*",
+    "platforms": "*"
+}

@@ -1,0 +1,8 @@
+{
+    "name": "BootAnim",
+    "version": "1.0.0",
+    "description": "启动动画页（复古调谐面板：刻度尺+指针扫动+频率滚动+LOGO 定格，按压跳过）",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

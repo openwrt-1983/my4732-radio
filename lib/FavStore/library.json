@@ -1,0 +1,7 @@
+{
+  "name": "FavStore",
+  "version": "1.0.0",
+  "description": "跨域收藏存取纯逻辑核（回调持久化，native 可测）",
+  "frameworks": "*",
+  "platforms": "*"
+}

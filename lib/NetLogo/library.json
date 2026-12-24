@@ -1,0 +1,8 @@
+{
+  "name": "NetLogo",
+  "version": "1.0.0",
+  "description": "网络收音机台标图取图：QTFM cid 直取 + TJpgDec 流式解码 + PSRAM LRU（docs/网络收音机台标图方案.md v1.2 P1）",
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32"
+}

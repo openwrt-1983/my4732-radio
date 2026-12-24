@@ -1,0 +1,12 @@
+{
+  "name": "Weather",
+  "version": "1.0.0",
+  "description": "日历天气任务层：WiFi 会话(owner 仲裁) + NTP 对时 + itboy/Open-Meteo 拉取 + NVS 缓存（docs/日历天气方案.md）",
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "dependencies": {
+    "WifiCreds": "*",
+    "WeatherParse": "*"
+  }
+}

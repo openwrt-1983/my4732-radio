@@ -1,0 +1,8 @@
+{
+    "name": "WebDavUI",
+    "version": "1.0.0",
+    "description": "定阅播放页面（WebDAV NAS 浏览+队列连播）。docs/WebDAV订阅播放方案.md M4",
+    "frameworks": "*",
+    "platforms": "*",
+    "dependencies": ["WmaDec", "WebDav"]
+}

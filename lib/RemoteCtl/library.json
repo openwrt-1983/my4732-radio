@@ -1,0 +1,32 @@
+{
+  "name": "RemoteCtl",
+  "version": "1.0.0",
+  "description": "局域网远程控制 JSON API（TCP 8123；docs/远程控制方案.md v1.2；自研 RcHttp 非阻塞服务+执行器复刻 UI 路径）",
+  "frameworks": "*",
+  "platforms": "*",
+  "dependencies": {
+    "AppUI": "*",
+    "VolumeMap": "*",
+    "SleepTimer": "*",
+    "Radio": "*",
+    "RadioBands": "*",
+    "NetRadio": "*",
+    "NetRadioUI": "*",
+    "RadioUI": "*",
+    "FavUI": "*",
+    "FavStore": "*",
+    "CastSvc": "*",
+    "Brightness": "*",
+    "WifiCreds": "*",
+    "WifiConn": "*",
+    "WifiProv": "*",
+    "AlarmClock": "*",
+    "OtaAgent": "*",
+    "BootAnim": "*",
+    "PodSub": "*",
+    "Weather": "*",
+    "WeatherCities": "*",
+    "ConfigStore": "*",
+    "RbSync": "*"
+  }
+}

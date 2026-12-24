@@ -1,0 +1,10 @@
+{
+  "name": "AudioI2S",
+  "version": "3.4.7-2",
+  "description": "ESP32-audioI2S v3.4.7 vendor 化（网络收音机；2026-09-28 core2→core3 迁移时整体换上游 tag 3.4.7，IDF5/i2s_std 通道 API，配 Arduino core 3.x；旧 3.0.12 补丁去向见 PATCHES.md，HLS/TS 路径真机回归进行中）。基线 = 上游 tag 3.4.7，后续不随 lib_deps 升级",
+  "keywords": "audio, i2s, esp32, webradio",
+  "license": "GPL-3.0",
+  "homepage": "https://github.com/schreibfaul1/ESP32-audioI2S",
+  "frameworks": "arduino",
+  "platforms": "espressif32"
+}

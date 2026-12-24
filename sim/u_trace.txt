@@ -1,0 +1,93 @@
+[SELFTEST] trigger 'U': play cat=0 idx=2
+[NETRADIO] netCreate: begin
+[netradio] task up, heap=124732
+[NETRADIO] page_enter gen=1
+[netradio] rcReloadIndex: cats=2 ver=4/1
+[netradio] rcReloadNames: cat=1 names=11
+[netradio] cmd PAGE_ENTER (taskRunning=1 wifi=0)
+[netradio] wifiBegin: Bright-R1D
+[netradio] wifiBegin (STA)
+[netradio] audio up, heap=55472 maxblk=51188
+[netradio] wm: netRadioTask=12552B audioTask=11216B
+[NETRADIO] create scr=0x3fcca3fc gen=1
+[BAT] 3871 mV (battery)
+[MEM] int=50K psram=7094K
+[netradio] SNTP configured (CST-8)
+[netradio] rcReloadNames: cat=0 names=96
+[netradio] doPlay url=http://lhttp.qingting.fm/live/4804/64k.mp3 heap=51732 maxblk=31732
+[netradio] radio state: powered=1
+[netradio] rcReloadNames: cat=1 names=11
+[radio] cmd_power: SI4732 powerDown
+[radio] amp_hold=1 pageActive=0 -> amp=1 powered=0
+
+assert failed: udp_new_ip_type /IDF/components/lwip/lwip/src/core/udp.c:1278 (Required to lock TCPIP core functionality!)
+
+
+Backtrace: 0x4037dd01:0x3fcdc0d0 0x4037dcc9:0x3fcdc0f0 0x40384f66:0x3fcdc110 0x4212da8a:0x3fcdc250 0x42126550:0x3fcdc270 0x421265b1:0x3fcdc2b0 0x421251ca:0x3fcdc2d0 0x42125286:0x3fcdc310 0x42125302:0x3fcdc330 0x421256df:0x3fcdc350 0x4212617d:0x3fcdc370 0x4204b4aa:0x3fcdc390 0x42048667:0x3fcdc420 0x421c6acd:0x3fcdc480 0x42080f1a:0x3fcdc4a0 0x420eb74d:0x3fcdc6d0 0x420ec252:0x3fcdc880 0x4037ecb9:0x3fcdc8e0
+
+
+
+
+ELF file SHA256: 216f888ab
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037deb5
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+[wstore] NVS 载入 2 组凭据 (skip=0)
+[cfg] init: slot=A epoch=4 gen=1 cats=2 heap=226516
+[wprov]  init
+[   222][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre0 NOT_FOUND
+[   230][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre1 NOT_FOUND
+[   238][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre2 NOT_FOUND
+[   246][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre3 NOT_FOUND
+[   254][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre4 NOT_FOUND
+[   262][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre5 NOT_FOUND
+[   270][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre6 NOT_FOUND
+[   278][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre7 NOT_FOUND
+[   286][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre8 NOT_FOUND
+[   294][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre9 NOT_FOUND
+[   302][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre10 NOT_FOUND
+[   310][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre11 NOT_FOUND
+[   318][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre12 NOT_FOUND
+[   326][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre13 NOT_FOUND
+[   334][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre14 NOT_FOUND
+[   342][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre15 NOT_FOUND
+[   350][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre16 NOT_FOUND
+[   358][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre17 NOT_FOUND
+[   366][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre18 NOT_FOUND
+[   374][E][Preferences.cpp:539] getBytesLength(): nvs_get_blob len fail: pre19 NOT_FOUND
+[weather] NVS 缓存载入：廊坊市 多云 23.1℃（1790649300）
+[   386][E][esp32-hal-adc.c:208] __analogChannelConfig(): Pin is not configured as analog channel
+[radio] I2C addr probe #1 = 0x63 OK
+[INIT] 产品固件启动, free heap: 158136
+[INIT] psram: found=1 size=8388608 free=8384168
+[radio] I2C OK, blend default(0x1105)=0
+[MEM] int=154K psram=8187K
+[BOOT] done, lv_mem free 0 KB / 0 KB, heap 148 KB
+[MEM] int=115K psram=8176K
+[BAT] 3963 mV (battery)
+[MEM] int=139K psram=8187K
+[MEM] int=139K psram=8187K
+[MEM] int=139K psram=8187K
+[BAT] 3976 mV (battery)
+[MEM] int=139K psram=8187K
+[MEM] int=139K psram=8187K
+[BAT] 3978 mV (battery)
+[MEM] int=139K psram=8187K
+[MEM] int=139K psram=8187K
+[MEM] int=139K psram=8187K
+[BAT] 3980 mV (battery)
+[MEM] int=139K psram=8187K
+[MEM] int=139K psram=8187K
+[MEM] int=139K psram=8187K
+[BAT] 3980 mV (battery)
+[MEM] int=139K psram=8187K
+[MEM] int=139K psram=8187K

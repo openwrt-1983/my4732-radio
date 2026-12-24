@@ -1,0 +1,8 @@
+{
+    "name": "AlarmClock",
+    "version": "1.0.0",
+    "description": "闹钟收音机：NVS 存储 + 臂期计算 + 响铃态机（方案 docs/闹钟SSB与在线电台目录方案.md §2）；AlarmClockLogic 纯函数 native 可测",
+    "license": "MIT",
+    "frameworks": "*",
+    "platforms": "*"
+}

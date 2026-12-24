@@ -1,0 +1,8 @@
+{
+  "name": "WifiCreds",
+  "version": "2.0.0",
+  "description": "WiFi 凭据仓（NVS，最多 3 组去重置顶）与会话归属仲裁 g_wifiOwner：NetRadio/Weather/WifiProv 共享（docs/WiFi配网方案.md §5）",
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32"
+}

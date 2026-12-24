@@ -1,0 +1,7 @@
+{
+    "name": "NetTimeSync",
+    "version": "1.1.0",
+    "description": "Network time sync via dedicated task (safe context; §17.13e) + fast one-shot NTP path (2026-11-02)",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

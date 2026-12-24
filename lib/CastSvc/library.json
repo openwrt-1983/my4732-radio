@@ -1,0 +1,13 @@
+{
+  "name": "CastSvc",
+  "version": "1.0.0",
+  "description": "音频推送服务管理器+中央音频仲裁器：AirPlay/DLNA 服务后台化（boot 拉起/开关即时生效/持网位服务级）、owner 单槽仲裁两路径、IO3 静音窗交接+2s 兜底、会话准入水位门、抢页旗（音频推送终极形态方案.md）",
+  "frameworks": "*",
+  "platforms": "*",
+  "dependencies": {
+    "AppUI": "*",
+    "AirPlay": "*",
+    "Dlna": "*",
+    "WifiCreds": "*"
+  }
+}

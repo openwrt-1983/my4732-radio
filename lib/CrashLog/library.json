@@ -1,0 +1,5 @@
+{
+    "name": "CrashLog",
+    "version": "1.0.0",
+    "description": "Crash forensics: RTC panic residue + stack HWM beacon + About/heartbeat readout (§17.1)"
+}

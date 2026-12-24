@@ -1,0 +1,8 @@
+{
+  "name": "LunarCal",
+  "version": "1.0.0",
+  "description": "农历/节气/节日 纯逻辑（数据表 solarlunar MIT 1900-2100，native 可测；docs/日历天气方案.md §5）",
+  "license": "MIT",
+  "frameworks": "*",
+  "platforms": "*"
+}

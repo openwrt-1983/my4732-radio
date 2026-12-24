@@ -1,0 +1,8 @@
+{
+    "name": "Brightness",
+    "version": "1.0.0",
+    "description": "背光亮度模块（GPIO LEDC PWM，0~100% 百分比接口）",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

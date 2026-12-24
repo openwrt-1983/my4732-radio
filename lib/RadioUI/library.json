@@ -1,0 +1,12 @@
+{
+  "name": "RadioUI",
+  "version": "1.0.0",
+  "description": "收音机页面：radioPage（LVGL 布局/拨轮状态机/刻度尺自绘/菜单/BOOT 键静音），依赖 Radio 模块",
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "dependencies": {
+    "Radio": "*",
+    "RadioBands": "*"
+  }
+}

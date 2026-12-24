@@ -1,0 +1,48 @@
+[SELFTEST] trigger 'N': go netradio page
+[NETRADIO] netCreate: begin
+[netradio] task up, heap=124716
+[NETRADIO] page_enter gen=1
+[netradio] rcReloadIndex: cats=2 ver=4/1
+[netradio] rcReloadNames: cat=1 names=11
+[netradio] cmd PAGE_ENTER (taskRunning=1 wifi=0)
+[netradio] wifiBegin: Bright-R1D
+[netradio] wifiBegin (STA)
+[netradio] audio up, heap=55684 maxblk=51188
+[netradio] wm: netRadioTask=12540B audioTask=11216B
+[NETRADIO] create scr=0x3fcca3fc gen=1
+[MEM] int=50K psram=7094K
+[netradio] SNTP configured (CST-8)
+[netradio] doPlay url=https://ngcdn002.cnr.cn/live/zgzs/index.m3u8 heap=52204 maxblk=31732
+[netradio] radio state: powered=1
+[radio] cmd_power: SI4732 powerDown
+[radio] amp_hold=1 pageActive=0 -> amp=1 powered=0
+[ 34518][E][ssl_client.cpp:41] _handle_error(): [start_ssl_client():318]: (-32512) SSL - Memory allocation failed
+[ 34528][E][NetworkClientSecure.cpp:159] connect(): start_ssl_client: connect failed: -32512
+[netradio] connecttohost FAIL heap=48392
+[netradio] connecttohost failed
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[BAT] 3829 mV (battery)
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[BAT] 3858 mV (battery)
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[BAT] 3860 mV (battery)
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[BAT] 3867 mV (battery)
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[BAT] 3862 mV (battery)
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[BAT] 3865 mV (battery)
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[MEM] int=46K psram=7093K
+[BAT] 3869 mV (battery)
+[MEM] int=46K psram=7093K

@@ -1,0 +1,8 @@
+{
+  "name": "LogGate",
+  "version": "1.0.0",
+  "description": "全局日志输出门（docs/全局日志门方案.md；Serial 调用点宏短路 + esp_log ERROR 保留 + NVS 持久；非 ARDUINO 空展开 stub）",
+  "license": "MIT",
+  "frameworks": "*",
+  "platforms": "*"
+}

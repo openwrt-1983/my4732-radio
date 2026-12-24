@@ -1,0 +1,211 @@
+/**
+ * @file main.cpp
+ * @brief My4732Radio — LVGL 9.6 + Arduino_GFX DMA（i80 8-bit 并口）点亮 T-Display S3
+ *
+ * 板卡：LilyGo T-Display S3（ESP32-S3，8MB Flash，无 PSRAM）
+ * 屏：板载 ST7789 170×320（8-bit i80 并口，LCD_CAM + GDMA），横屏 320×170
+ * 内容：FPS 测试 UI（频率滚动 + 彩块往返 + 圆弧动画 + FPS 标签）
+ */
+#include <Arduino.h>
+#include <Arduino_GFX_Library.h>
+#include <lvgl.h>
+
+#include "Pins.h"
+
+/* ---- 显示与缓冲 ---- */
+#define DISP_W 320            /* 横屏（rotation=1 后） */
+#define DISP_H 170
+#define BUF_ROWS 40
+#define BUF_SIZE (DISP_W * BUF_ROWS * 2) /* 25600 字节/缓冲，双缓冲 51.2KB 内部 SRAM */
+
+Arduino_DataBus *bus = new Arduino_ESP32LCD8(
+    PIN_LCD_DC, PIN_LCD_CS, PIN_LCD_WR, PIN_LCD_RD,
+    PIN_LCD_D0, PIN_LCD_D1, PIN_LCD_D2, PIN_LCD_D3,
+    PIN_LCD_D4, PIN_LCD_D5, PIN_LCD_D6, PIN_LCD_D7);
+/* rotation=1 → 横屏；IPS=true；170 宽面板列偏移 35 */
+Arduino_GFX *gfx = new Arduino_ST7789(bus, PIN_LCD_RST, 1, true,
+                                      170, 320, 35, 0, 35, 0);
+
+static uint8_t *buf1 = NULL;
+static uint8_t *buf2 = NULL;
+static lv_display_t *disp;
+static lv_obj_t *lbl_fps;
+static lv_obj_t *lbl_freq;
+static lv_obj_t *block;
+static lv_obj_t *arc;
+
+static volatile uint32_t s_frames = 0;
+
+/* ---- LVGL tick：v9 通过回调注入毫秒（不能直接传 millis，签名不匹配）---- */
+static uint32_t my_tick_cb(void) { return (uint32_t)millis(); }
+
+/* ---- flush：LCD_CAM GDMA 同步推屏，返回即完成 ---- */
+static void flush_cb(lv_display_t *d, const lv_area_t *area, uint8_t *px_map)
+{
+    uint16_t w = (uint16_t)(area->x2 - area->x1 + 1);
+    uint16_t h = (uint16_t)(area->y2 - area->y1 + 1);
+
+    /* px_map 已是 RGB565_SWAPPED（大端），Be 接口按字节直写并口，无需交换 */
+    gfx->draw16bitBeRGBBitmap(area->x1, area->y1, (uint16_t *)px_map, w, h);
+
+    lv_display_flush_ready(d);
+    if (lv_display_flush_is_last(d)) s_frames++; /* 一个刷新周期只计 1 帧 */
+}
+
+/* ---- FPS 统计（1 秒）---- */
+static void fps_timer_cb(lv_timer_t *t)
+{
+    (void)t;
+    static uint32_t last = 0;
+    uint32_t now = millis();
+    uint32_t dt = now - last;
+    last = now;
+    uint32_t fps = dt ? (s_frames * 1000UL) / dt : 0;
+    s_frames = 0;
+    lv_label_set_text_fmt(lbl_fps, "FPS %lu", (unsigned long)fps);
+    Serial.printf("[FPS] %lu (%lums)\n", (unsigned long)fps, (unsigned long)dt);
+}
+
+/* ---- 模拟频率滚动（200ms，贴合收音机主题）---- */
+static void freq_timer_cb(lv_timer_t *t)
+{
+    (void)t;
+    static uint32_t khz = 87500;
+    khz += 100;
+    if (khz > 108000) khz = 87500;
+    lv_label_set_text_fmt(lbl_freq, "%lu.%03lu MHz",
+                          (unsigned long)(khz / 1000), (unsigned long)(khz % 1000));
+}
+
+/* ---- 动画回调 ---- */
+static void block_x_cb(void *var, int32_t v) { lv_obj_set_x((lv_obj_t *)var, v); }
+static void arc_cb(void *var, int32_t v) { lv_arc_set_value((lv_obj_t *)var, v); }
+
+static void block_col_cb(void *var, int32_t v)
+{
+    static const uint32_t cols[6] = {0xF44336, 0x4CAF50, 0x2196F3, 0xFFC107, 0x00BCD4, 0x9C27B0};
+    lv_obj_set_style_bg_color((lv_obj_t *)var, lv_color_hex(cols[v]), 0);
+}
+
+/* ---- UI ---- */
+static void ui_init(void)
+{
+    lv_obj_set_style_bg_color(lv_screen_active(), lv_color_hex(0x101018), 0);
+
+    /* 左上：模拟频率 */
+    lbl_freq = lv_label_create(lv_screen_active());
+    lv_obj_set_style_text_font(lbl_freq, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_color(lbl_freq, lv_color_hex(0xFFFFFF), 0);
+    lv_label_set_text(lbl_freq, "87.500 MHz");
+    lv_obj_align(lbl_freq, LV_ALIGN_TOP_LEFT, 12, 10);
+
+    /* 中部：彩块（大面积脏区，压测渲染） */
+    block = lv_obj_create(lv_screen_active());
+    lv_obj_set_size(block, 120, 90);
+    lv_obj_set_style_radius(block, 12, 0);
+    lv_obj_set_style_border_width(block, 0, 0);
+    lv_obj_set_style_bg_opa(block, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(block, lv_color_hex(0xF44336), 0);
+    lv_obj_clear_flag(block, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_pos(block, 5, 40);
+
+    /* 左下：圆弧 */
+    arc = lv_arc_create(lv_screen_active());
+    lv_obj_set_size(arc, 80, 80);
+    lv_arc_set_range(arc, 0, 100);
+    lv_arc_set_value(arc, 0);
+    lv_obj_align(arc, LV_ALIGN_BOTTOM_LEFT, 8, -8);
+
+    /* 右下：FPS 标签 */
+    lbl_fps = lv_label_create(lv_screen_active());
+    lv_obj_set_style_text_font(lbl_fps, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_color(lbl_fps, lv_color_hex(0x00E5FF), 0);
+    lv_label_set_text(lbl_fps, "FPS 0");
+    lv_obj_align(lbl_fps, LV_ALIGN_BOTTOM_RIGHT, -8, -8);
+
+    /* 动画：彩块左右往返 */
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, block);
+    lv_anim_set_exec_cb(&a, block_x_cb);
+    lv_anim_set_values(&a, 5, DISP_W - 125);
+    lv_anim_set_time(&a, 1600);
+    lv_anim_set_playback_time(&a, 1600);
+    lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_start(&a);
+
+    /* 动画：彩块颜色轮换 */
+    lv_anim_t b;
+    lv_anim_init(&b);
+    lv_anim_set_var(&b, block);
+    lv_anim_set_exec_cb(&b, block_col_cb);
+    lv_anim_set_values(&b, 0, 5);
+    lv_anim_set_time(&b, 1200);
+    lv_anim_set_repeat_count(&b, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_start(&b);
+
+    /* 动画：圆弧往复 */
+    lv_anim_t c;
+    lv_anim_init(&c);
+    lv_anim_set_var(&c, arc);
+    lv_anim_set_exec_cb(&c, arc_cb);
+    lv_anim_set_values(&c, 0, 100);
+    lv_anim_set_time(&c, 2000);
+    lv_anim_set_playback_time(&c, 2000);
+    lv_anim_set_repeat_count(&c, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_start(&c);
+
+    lv_timer_create(fps_timer_cb, 1000, NULL);
+    lv_timer_create(freq_timer_cb, 200, NULL);
+}
+
+void setup()
+{
+    Serial.begin(115200);
+
+    /* 1) 屏幕电源先上电（高有效） */
+    pinMode(PIN_POWER_ON, OUTPUT);
+    digitalWrite(PIN_POWER_ON, HIGH);
+    pinMode(PIN_AMP_EN, OUTPUT); /* 功放顺带打开（本阶段无声源，仅按基线上电） */
+    digitalWrite(PIN_AMP_EN, HIGH);
+    delay(100);
+
+    /* 2) 背光 LEDC（core 2.x API），初始化期间先灭 */
+    ledcSetup(BL_LEDCH, BL_FREQ_HZ, BL_RESOLUTION);
+    ledcAttachPin(PIN_LCD_BL, BL_LEDCH);
+    ledcWrite(BL_LEDCH, 0);
+
+    /* 3) LCD_CAM + GDMA 初始化（40MHz，稳定后可试 80MHz） */
+    gfx->begin(40000000);
+
+    /* 4) LVGL 初始化 */
+    lv_init();
+    lv_tick_set_cb(my_tick_cb);
+
+    /* 5) 双缓冲（内部 SRAM，无 PSRAM） */
+    buf1 = (uint8_t *)heap_caps_malloc(BUF_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    buf2 = (uint8_t *)heap_caps_malloc(BUF_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!buf1 || !buf2)
+    {
+        Serial.println("[ERR] LVGL buffer alloc failed");
+        while (true) delay(1000);
+    }
+
+    disp = lv_display_create(DISP_W, DISP_H);
+    lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565_SWAPPED);
+    lv_display_set_flush_cb(disp, flush_cb);
+    lv_display_set_buffers(disp, buf1, buf2, BUF_SIZE, LV_DISPLAY_RENDER_MODE_PARTIAL);
+
+    /* 6) UI + 动画 + 定时器 */
+    ui_init();
+
+    /* 7) 点背光 */
+    ledcWrite(BL_LEDCH, BL_DUTY_DEFAULT);
+    Serial.println("[INIT] done, free heap: " + String(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
+}
+
+void loop()
+{
+    uint32_t wait = lv_timer_handler();
+    delay(wait > 30 ? 30 : wait);
+}

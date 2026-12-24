@@ -1,0 +1,300 @@
+diff --git a/lib/AudioI2S/src/Audio.cpp b/lib/AudioI2S/src/Audio.cpp
+index 7d70484..736401c 100644
+--- a/lib/AudioI2S/src/Audio.cpp
++++ b/lib/AudioI2S/src/Audio.cpp
+@@ -929,6 +929,7 @@ bool Audio::connecttohost(const char* host, const char* user, const char* pwd) {
+ 
+         m_currentHost = c_host;
+         m_lastHost = c_host;
++        m_requestHost = c_host; /* v2-35：原始请求 URL（重定向不改）——evt_eof 会话身份用 */
+         info(*this, evt_lasthost, "{}", m_lastHost.c_get());
+         m_dataMode = HTTP_RESPONSE_HEADER; // Handle header
+         m_streamType = ST_WEBSTREAM;
+@@ -2644,9 +2645,16 @@ int Audio::read_M4A_Header(uint8_t* data, size_t len) {
+                 return -1;
+             }
+             if (atom_struct) { AUDIO_LOG_WARN("atom {} @ {}, size: {}, ends @ {}", atom_name.c_get(), m_m4aHdr.headerSize, atom_size.to_uint32(16), m_m4aHdr.headerSize + atom_size.to_uint32(16)); }
+-            m_m4aHdr.sizeof_mdat = atom_size.to_uint32(16) - 8;
+-            m_m4aHdr.retvalue += 8;
+-            m_m4aHdr.headerSize += 8;
++            if (atom_size.to_uint32(16) == 1) { /* 64-bit extended size：size(4)+type(4)+largesize(8) */
++                m_m4aHdr.sizeof_mdat = bigEndian(data + 8, 8);
++                if (m_m4aHdr.sizeof_mdat >= 16) m_m4aHdr.sizeof_mdat -= 16;
++                m_m4aHdr.retvalue += 16;
++                m_m4aHdr.headerSize += 16;
++            } else {
++                m_m4aHdr.sizeof_mdat = atom_size.to_uint32(16) - 8; /* payload（已含 mdat 头扣除） */
++                m_m4aHdr.retvalue += 8;
++                m_m4aHdr.headerSize += 8;
++            }
+             m_controlCounter = M4A_MDAT;
+             return 0;
+         }
+@@ -3054,47 +3062,129 @@ int Audio::read_M4A_Header(uint8_t* data, size_t len) {
+     if (m_controlCounter == M4A_ESDS) {                           // Elementary Stream Descriptor
+         ps_ptr<char> esds_buffer;                                 // read ESDS content in a buffer
+         esds_buffer.copy_from((char*)data, m_m4aHdr.sizeof_esds); // read ESDS content (without header)
+-        // esds_buffer.hex_dump(m_m4aHdr.sizeof_esds);
+-
+-        // search for decoderConfigDescriptor (tag 0x04)
+-        int32_t dec_config_descriptor_offset = esds_buffer.special_index_of("\x04\x80\x80\x80", 4, (uint32_t)m_m4aHdr.sizeof_esds);
+-        if (dec_config_descriptor_offset > 0) {                                                                     // decoderConfigDescriptor found
+-            uint8_t dec_config_descriptor_length = ((uint8_t*)esds_buffer.get())[dec_config_descriptor_offset + 4]; // Length after Tag + 3 Extended Length Bytes
+-            m_m4aHdr.objectTypeIndicator = ((uint8_t*)esds_buffer.get())[dec_config_descriptor_offset + 5];         // 0x40 (AAC)
+-            m_m4aHdr.streamType = ((uint8_t*)esds_buffer.get())[dec_config_descriptor_offset + 6];                  // 0x05 (Audio)
+-            m_m4aHdr.bufferSizeDB = bigEndian((uint8_t*)esds_buffer.get() + dec_config_descriptor_offset + 7, 3);   // 24 bit
+-            m_m4aHdr.maxBitrate = bigEndian((uint8_t*)esds_buffer.get() + dec_config_descriptor_offset + 10, 4);    // 32 bit
+-            m_m4aHdr.nomBitrate = bigEndian((uint8_t*)esds_buffer.get() + dec_config_descriptor_offset + 14, 4);    // 32 bit
+-            // info(*this, evt_info, "maxBitrate {}, nominalBitrate {}", m_m4aHdr.maxBitrate, m_m4aHdr.nomBitrate);
+-        }
+-
+-        // search for decoderspecificinfo (tag 0x05)
+-        int32_t dec_specific_offset = esds_buffer.special_index_of("\x05\x80\x80\x80", 4, m_m4aHdr.sizeof_esds);
+-        if (dec_specific_offset >= 0) {                                                           // decoderSpecificInfo found
+-            uint8_t dec_specific_length = ((uint8_t*)esds_buffer.get())[dec_specific_offset + 4]; // Länge nach Tag + 3 Extended Length Bytes
+-            AUDIO_LOG_DEBUG("DecoderSpecificInfo found at offset {}, length: {}", dec_specific_offset, dec_specific_length);
+-
+-            // extract decoderSpecificInfo-data
+-            ps_ptr<char> dec_specific_data;
+-            dec_specific_data.alloc(dec_specific_length, "dec_specific_data");
+-            memcpy(dec_specific_data.get(), (uint8_t*)esds_buffer.get() + dec_specific_offset + 5, dec_specific_length);
+-            m_m4aHdr.aac_profile = (uint8_t)dec_specific_data.get()[0] >> 3;
+-            if (m_m4aHdr.aac_profile > 4) {
+-                AUDIO_LOG_ERROR("unsupported AAC Profile {}", m_m4aHdr.aac_profile);
++        const uint8_t* eb = (const uint8_t*)esds_buffer.get();
++        const uint32_t elen = (uint32_t)m_m4aHdr.sizeof_esds;
++
++        /* v2-35（2026-11-09 喜马拉雅 m4a 真机取证）：原实现只认 Apple 风格的四字节
++         * 长度描述符（tag 0x80 0x80 0x80 len）。标准 MPEG-4 短长度（tag len，
++         * len<0x80）整段搜不到 → m_M4A_* 恒 0 → findNextSync 兜底 44100，而流实际
++         * ASC=22050 → 每帧解码失败。改为按 ISO 14496-1 描述符语法逐层解析
++         * （短/长长度都支持），采样率/声道/AOT 以 AudioSpecificConfig 为准，
++         * mp4a 盒值仅作兜底。 */
++        auto esdsParseLen = [&](uint32_t& p, uint32_t end) -> int32_t {
++            uint32_t l = 0;
++            int n = 0;
++            while (p < end && n < 4) {
++                uint8_t c = eb[p++];
++                l = (l << 7) | (uint32_t)(c & 0x7F);
++                n++;
++                if ((c & 0x80) == 0) return (int32_t)l;
++            }
++            return -1;
++        };
++        auto esdsFindDesc = [&](uint32_t start, uint32_t end, uint8_t want,
++                                uint32_t& payloadOff, int32_t& payloadLen) -> bool {
++            uint32_t p = start;
++            while (p + 2 <= end) {
++                uint8_t tag = eb[p++];
++                uint32_t q = p;
++                int32_t l = esdsParseLen(q, end);
++                if (l < 0 || q + (uint32_t)l > end) {
++                    p = (q > p) ? q : p + 1;
++                    continue;
++                }
++                if (tag == want) {
++                    payloadOff = q;
++                    payloadLen = l;
++                    return true;
++                }
++                p = q + (uint32_t)l;
++            }
++            return false;
++        };
++
++        /* 定位 ES_Descriptor(0x03) → DecoderConfigDescriptor(0x04) → DecoderSpecificInfo(0x05) */
++        uint32_t esPayload = 0, dco = 0, asco = 0;
++        int32_t esPayloadLen = 0, dcl = 0, ascl = 0;
++        bool esOk = false;
++        if (elen > 6 && eb[4] == 0x03) {
++            uint32_t q = 5;
++            int32_t l = esdsParseLen(q, elen);
++            if (l >= 0 && q + (uint32_t)l <= elen) {
++                esPayload = q;
++                esPayloadLen = l;
++                esOk = true;
++            }
++        }
++        if (!esOk) esOk = esdsFindDesc(4, elen, 0x03, esPayload, esPayloadLen); /* 兜底：任意位置找 0x03 */
++
++        bool ascOk = false;
++        if (esOk && esPayloadLen >= 3) {
++            uint32_t p = esPayload;
++            uint32_t end = esPayload + (uint32_t)esPayloadLen;
++            uint8_t flags = eb[p + 2];
++            p += 3;
++            if (flags & 0x80) p += 2;                              /* streamDependenceFlag */
++            if (flags & 0x40) { if (p < end) p += 1 + eb[p]; }     /* URL_Flag */
++            if (flags & 0x20) p += 2;                              /* OCRstreamFlag */
++            if (p < end && esdsFindDesc(p, end, 0x04, dco, dcl) && dcl >= 13) {
++                m_m4aHdr.objectTypeIndicator = eb[dco];
++                m_m4aHdr.streamType = eb[dco + 1];
++                m_m4aHdr.bufferSizeDB = bigEndian((uint8_t*)eb + dco + 2, 3);
++                m_m4aHdr.maxBitrate = bigEndian((uint8_t*)eb + dco + 5, 4);
++                m_m4aHdr.nomBitrate = bigEndian((uint8_t*)eb + dco + 9, 4);
++                if (esdsFindDesc(dco + 13, dco + (uint32_t)dcl, 0x05, asco, ascl) && ascl >= 2) {
++                    ascOk = true;
++                }
++            }
++        }
++        if (!ascOk) { /* 层级解析失败：全缓冲扫描 0x05（短/长长度均可），ASC 长度 2~8 */
++            for (uint32_t i = 4; i + 2 < elen; i++) {
++                if (eb[i] != 0x05) continue;
++                uint32_t q = i + 1;
++                int32_t l = esdsParseLen(q, elen);
++                if (l >= 2 && l <= 8 && q + (uint32_t)l <= elen) {
++                    asco = q;
++                    ascl = l;
++                    ascOk = true;
++                    break;
++                }
++            }
++        }
++
++        if (ascOk) {
++            uint8_t b0 = eb[asco], b1 = eb[asco + 1];
++            uint8_t aot = (uint8_t)(b0 >> 3);
++            uint8_t sfi = (uint8_t)(((b0 & 0x07) << 1) | (b1 >> 7));
++            uint8_t ch = (uint8_t)((b1 >> 3) & 0x0F);
++            static const uint32_t aacRates[13] = {96000, 88200, 64000, 48000, 44100, 32000, 24000,
++                                                  22050, 16000, 12000, 11025, 8000, 7350};
++            uint32_t ascRate = 0;
++            if (sfi < 13) ascRate = aacRates[sfi];
++            else if (sfi == 15 && ascl >= 5) {
++                ascRate = ((uint32_t)(b1 & 0x7F) << 17) | ((uint32_t)eb[asco + 2] << 9) |
++                          ((uint32_t)eb[asco + 3] << 1) | ((uint32_t)eb[asco + 4] >> 7);
++            }
++            m_m4aHdr.aac_profile = aot;
++            if (ascRate) m_M4A_sampleRate = ascRate;
++            if (ch) m_M4A_chConfig = ch;
++            m_M4A_objectType = aot;
++            AUDIO_LOG_DEBUG("ASC: AOT={} sfi={} rate={} ch={} (mp4a rate={} ch={})",
++                            aot, sfi, ascRate, ch, m_m4aHdr.sample_rate, m_m4aHdr.channel_count);
++            info(*this, evt_info, "AAC Profile: {} (AOT {})", aot, aot);
++            info(*this, evt_info, "AAC Channels: {}", ch);
++            info(*this, evt_info, "AAC Sample Rate: {}", ascRate);
++            if (aot > 4) {
++                AUDIO_LOG_ERROR("unsupported AAC Profile {} (HE-AAC/AOT>4)", aot);
+                 stopSong();
+                 return 0;
+             }
+-            AUDIO_LOG_DEBUG("DecoderSpecificInfo data: 0x{:02X} 0x{:02X}", (uint8_t)dec_specific_data.get()[0], (uint8_t)dec_specific_data.get()[1]);
+-            char profile[5][33] = {"unknown", "AAC Main", "AAC LC (Low Complexity)", "AAC SSR (Scalable Sample Rate)", "AAC LTP (Long Term Prediction)"};
+-            info(*this, evt_info, "AAC Profile: {}", profile[m_m4aHdr.aac_profile]);
+-            info(*this, evt_info, "AAC Channels; {}", m_m4aHdr.channel_count);
+-            info(*this, evt_info, "AAC Sample Rate: {}", m_m4aHdr.sample_rate);
+-            info(*this, evt_info, "AAC Bits Per Sample: {}", m_m4aHdr.sample_size);
+-            m_M4A_chConfig = m_m4aHdr.channel_count;
+-            m_M4A_sampleRate = m_m4aHdr.sample_rate;
+-            m_M4A_objectType = m_m4aHdr.aac_profile;
+         } else {
+-            AUDIO_LOG_WARN("No DecoderSpecificInfo found in esds");
++            AUDIO_LOG_WARN("No DecoderSpecificInfo found in esds (compact/expanded descriptors)");
++            /* 兜底：mp4a 盒值（老行为）；两者都缺时 findNextSync 仍会兜 44100 */
++            if (!m_M4A_sampleRate && m_m4aHdr.sample_rate) m_M4A_sampleRate = m_m4aHdr.sample_rate;
++            if (!m_M4A_chConfig && m_m4aHdr.channel_count) m_M4A_chConfig = m_m4aHdr.channel_count;
++            if (!m_M4A_objectType) m_M4A_objectType = 2;
+         }
+         m_m4aHdr.retvalue += m_m4aHdr.sizeof_esds;
+         m_m4aHdr.headerSize += m_m4aHdr.sizeof_esds;
+@@ -3255,26 +3345,15 @@ int Audio::read_M4A_Header(uint8_t* data, size_t len) {
+         return 0;
+     }
+     // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+-    uint8_t extLen = 0;
+     if (m_controlCounter == M4A_MDAT) { // mdat
+         // ps_ptr<char> hd;
+         // hd.copy_from((const char*)data, 30);
+         // hd.hex_dump(30);
+-        m_audioDataSize = m_m4aHdr.sizeof_mdat; // length of this atom
+-
+-        // Extended Size
+-        // 00 00 00 01 6D 64 61 74 00 00 00 00 00 00 16 64
+-        //        0001  m  d  a  t                    5732
+-
+-        if (m_audioDataSize == 1) { // Extended Size
+-            m_audioDataSize = bigEndian(data + 8, 8);
+-            m_audioDataSize -= 16;
+-            extLen = 8;
+-        } else {
+-            m_audioDataSize -= 8;
+-        }
+-        m_m4aHdr.retvalue = extLen;
+-        m_m4aHdr.headerSize += extLen;
++        /* v2-35：sizeof_mdat 在 M4A_CHK 已扣除 mdat 头（=payload 长度），
++         * 原实现此处再 -8 → 尾部少 8 字节，EOF 前最后一帧被截断。
++         * 扩展尺寸也已在 M4A_CHK 统一换算成 payload。 */
++        m_audioDataSize = m_m4aHdr.sizeof_mdat; // payload length of mdat
++        m_m4aHdr.retvalue = 0;
+         m_controlCounter = M4A_AMRDY; // last step before starting the audio
+         return 0;
+     }
+@@ -4332,7 +4411,9 @@ void Audio::processLocalFile() {
+     m_prlf.availableBytes = min(InBuff.writeSpace(), (size_t)(m_audioFileSize - m_audioFilePosition));
+     m_prlf.bytesAddedToBuffer = audioFileRead(InBuff.getWritePtr(), min(m_prlf.availableBytes, (uint32_t)UINT16_MAX));
+     if (m_prlf.bytesAddedToBuffer > 0) { InBuff.bytesWritten(m_prlf.bytesAddedToBuffer); }
+-    if (m_audioDataSize && m_audioFilePosition >= m_audioDataSize) {
++    /* v2-35：m_audioFilePosition 是文件绝对位置，m_audioDataSize 是音频块长度；
++     * 原比较漏了 m_audioDataStart（moov 在前的 m4a 会提前判 EOF，尾部截断）。 */
++    if (m_audioDataSize && m_audioFilePosition >= m_audioDataStart + m_audioDataSize) {
+         if (!m_f_allDataReceived) m_f_allDataReceived = true;
+     }
+     if (!m_audioDataSize && m_audioFilePosition == m_audioFileSize) {
+@@ -4388,7 +4469,7 @@ void Audio::processLocalFile() {
+         m_codec = CODEC_NONE;
+         stopSong();
+ 
+-        if (afn.valid()) { info(*this, evt_eof, "{}", afn.c_get()); }
++        if (afn.valid()) { info(*this, evt_eof, "{}", afn.c_get()); get_info(); }
+         return;
+     }
+ }
+@@ -4488,7 +4569,11 @@ void Audio::processWebStream() {
+     }
+ 
+     if (m_f_eof) {
+-        info(*this, evt_eof, "{}", m_lastHost.c_get());
++        /* v2-35：用原始请求 URL 作会话身份（重定向后 m_lastHost 已变成 CDN 地址，
++         * 旧实现导致 netradio 的 stale 判据把合法 EOF 当旧流丢弃 → 文件尾部走
++         * decode-fail）。 */
++        info(*this, evt_eof, "{}", m_requestHost.valid() ? m_requestHost.c_get() : m_lastHost.c_get());
++        get_info(); /* v2-35：同步派发（stopSong 后 netradio 任务不再调 loop，队列事件会丢） */
+         stopSong();
+     }
+ }
+@@ -4531,7 +4616,9 @@ void Audio::processWebFile() {
+     m_pwf.availableBytes = min(m_client->available(), (int)InBuff.writeSpace());
+     m_pwf.bytesAddedToBuffer = audioFileRead(InBuff.getWritePtr(), min(m_pwf.availableBytes, (uint32_t)UINT16_MAX));
+     if (m_pwf.bytesAddedToBuffer > 0) { InBuff.bytesWritten(m_pwf.bytesAddedToBuffer); }
+-    if (m_audioDataSize && m_audioFilePosition >= m_audioDataSize) {
++    /* v2-35：m_audioFilePosition 是文件绝对位置，m_audioDataSize 是音频块长度；
++     * 原比较漏了 m_audioDataStart（moov 在前的 m4a 会提前判 EOF，尾部截断）。 */
++    if (m_audioDataSize && m_audioFilePosition >= m_audioDataStart + m_audioDataSize) {
+         if (!m_f_allDataReceived) m_f_allDataReceived = true;
+     }
+     if (!m_audioDataSize && m_audioFilePosition == m_audioFileSize) {
+@@ -4581,7 +4668,11 @@ void Audio::processWebFile() {
+         if (m_f_ID3v1TagFound) readID3V1Tag();
+     exit:
+         stopSong();
+-        info(*this, evt_eof, "{}", m_lastHost.c_get());
++        /* v2-35：用原始请求 URL 作会话身份（重定向后 m_lastHost 已变成 CDN 地址，
++         * 旧实现导致 netradio 的 stale 判据把合法 EOF 当旧流丢弃 → 文件尾部走
++         * decode-fail）。 */
++        info(*this, evt_eof, "{}", m_requestHost.valid() ? m_requestHost.c_get() : m_lastHost.c_get());
++        get_info(); /* v2-35：同步派发（stopSong 后 netradio 任务不再调 loop，队列事件会丢） */
+ 
+         m_audioCurrentTime = 0;
+         m_audioFileDuration = 0;
+diff --git a/lib/AudioI2S/src/Audio.h b/lib/AudioI2S/src/Audio.h
+index 41a688a..cd4140e 100644
+--- a/lib/AudioI2S/src/Audio.h
++++ b/lib/AudioI2S/src/Audio.h
+@@ -422,6 +422,7 @@ class Audio {
+     ps_ptr<char>             m_httpRespHdrBuff; // store http response header
+     ps_ptr<char>             m_ibuff;           // used in log_info()
+     ps_ptr<char>             m_lastHost;        // Store the last URL to a webstream
++    ps_ptr<char>             m_requestHost;     // 原始请求 URL（重定向不变；evt_eof 用它做会话身份）
+     ps_ptr<char>             m_currentHost;     // can be changed by redirection or playlist
+     ps_ptr<char>             m_m3u8_host;
+     ps_ptr<char>             m_speechtxt;   // stores tts text

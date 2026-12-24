@@ -1,0 +1,8 @@
+{
+    "name": "MainMenu",
+    "version": "1.0.0",
+    "description": "菜单首页（2×2 网格卡片 + 拨轮导航 + 电池状态栏）",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

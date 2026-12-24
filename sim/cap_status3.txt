@@ -1,0 +1,1 @@
+capture done: 41921 bytes -> sim/airplay_cap3.log

@@ -1,0 +1,8 @@
+{
+    "name": "SubSyncUI",
+    "version": "1.0.0",
+    "description": "订阅强制刷新进度弹窗（docs/播放中刷新订阅方案.md §4.5）：阶段/进度条/结果反馈",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Dlna",
+  "version": "1.0.0",
+  "description": "DLNA 音频渲染器（DMR 接收端）：SSDP 发现 + SOAP 控制面（自研，docs/DLNA音频渲染器方案.md）；媒体面复用 NetRadio 引擎（ext 外源会话契约 §5.3）",
+  "frameworks": "*",
+  "platforms": "espressif32",
+  "dependencies": {
+    "NetRadio": "*",
+    "WifiCreds": "*"
+  }
+}

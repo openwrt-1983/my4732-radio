@@ -1,0 +1,8 @@
+{
+    "name": "QtfmSign",
+    "version": "1.0.0",
+    "description": "QTFM 直播流签名直链（HMAC-MD5 纯逻辑，三端同源）",
+    "license": "MIT",
+    "frameworks": "*",
+    "platforms": "*"
+}

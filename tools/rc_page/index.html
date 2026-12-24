@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- MyRadio 遥控 PWA 入口（NAS 托管 /rc/index.html；本体 rc_app.js 单源；
+     设备入口页（浏览器裸 IP 直达设备 80 端口）由固件内置等价壳提供 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#131110">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>MyRadio 遥控</title>
+<style>html,body{height:100%;margin:0}body{background:#131110;color:#e8e2d5;font:15px system-ui,'Microsoft YaHei';display:flex;align-items:center;justify-content:center}</style>
+</head>
+<body>
+<div id="rcroot">正在连接设备…</div>
+<script src="app.js?v=20261201h"></script>
+<script>
+/* PWA 壳缓存注册（可选增强：失败不影响使用；设备入口页无本脚本=不注册） */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+}
+</script>
+</body>
+</html>

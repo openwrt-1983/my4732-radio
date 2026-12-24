@@ -1,0 +1,7 @@
+{
+    "name": "UiTheme",
+    "version": "0.1.0",
+    "description": "UI 全仓唯一样式真源：皮肤表+恒定层色板+分辨率常量（docs/UI风格统一方案.md）",
+    "frameworks": "arduino",
+    "platforms": "*"
+}

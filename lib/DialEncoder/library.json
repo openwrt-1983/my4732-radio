@@ -1,0 +1,8 @@
+{
+    "name": "DialEncoder",
+    "version": "1.0.0",
+    "description": "拨轮编码器手势识别状态机（旋转/短按/双击/长按/按住旋转），纯逻辑无硬件依赖",
+    "license": "MIT",
+    "frameworks": "*",
+    "platforms": "*"
+}

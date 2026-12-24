@@ -1,0 +1,7 @@
+{
+  "name": "HwKeys",
+  "version": "1.0.0",
+  "description": "四物理按键驱动：单击/双击/长按手势 + 可绑定功能池（新主板；引脚 -1 时静默禁用）",
+  "frameworks": "*",
+  "platforms": "*"
+}

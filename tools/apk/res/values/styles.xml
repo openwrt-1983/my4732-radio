@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 壳主题：系统 DeviceDefault 零依赖；沉浸底色与页面 theme_color 同源 -->
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:statusBarColor">#131110</item>
+        <item name="android:windowBackground">#131110</item>
+        <item name="android:navigationBarColor">#131110</item>
+    </style>
+</resources>

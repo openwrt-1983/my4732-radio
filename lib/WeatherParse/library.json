@@ -1,0 +1,8 @@
+{
+  "name": "WeatherParse",
+  "version": "1.0.0",
+  "description": "天气 JSON 解析与图标映射（纯函数，ArduinoJson 7；native 可测；类型定义在 lib/Weather/Weather.h）",
+  "license": "MIT",
+  "frameworks": "*",
+  "platforms": "*"
+}

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- MyRadio 遥控 独立壳（PC/NAS 直开；本体在 rc_app.js 单源）。
+     设备入口页（浏览器裸 IP 直达设备 80 端口）由固件内置壳等价提供——
+     两壳同构，加载同一份 rc_app.js。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>MyRadio 遥控</title>
+<style>html,body{height:100vh;margin:0}body{background:#141210;color:#e8e2d5;font:15px system-ui,'Microsoft YaHei';display:flex;align-items:center;justify-content:center}</style>
+</head>
+<body>
+<div id="rcroot">正在连接设备…</div>
+<script>window.RC_HOST_FROM = "ask"; /* 独立壳：hostname 非设备（设备入口页由固件声明 "device"） */</script>
+<script src="rc_app.js?v=20261201h"></script>
+</body>
+</html>

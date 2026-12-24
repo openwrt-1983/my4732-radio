@@ -1,0 +1,11 @@
+{
+  "name": "FavUI",
+  "version": "1.0.0",
+  "description": "收藏列表页（favPage）：跨域收藏统一入口（短按收听/长按两段删除/双击返回）",
+  "frameworks": "*",
+  "platforms": "*",
+  "dependencies": {
+    "AppUI": "*",
+    "FavStore": "*"
+  }
+}

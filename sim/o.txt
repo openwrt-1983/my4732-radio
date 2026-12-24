@@ -1,0 +1,11 @@
+[stub] radio_init: ready=1 band=0 mod=0 freq=97400 step=100
+[sim] after radio_init: ready=1 band=0 mod=0 freq=97400 step=100
+[dbg] appui: create screen
+[dbg] appui: call page create
+[dbg] radioCreate enter
+[dbg] create end
+[sim] radio page created
+[WXSIM] create done style=1 calBox=000000000059AE68 timeBox=000000000059BE30 timeHidden=1 view=0
+[WXSIM] onEvent ev=2 steps=0 view=0
+[WXSIM] viewSwitch 0 -> 1
+frame.raw written (scene=wea_time2)

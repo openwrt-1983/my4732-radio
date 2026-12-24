@@ -1,0 +1,7 @@
+{
+    "name": "WmaDec",
+    "version": "1.0.0",
+    "description": "WMA v1/v2 定点解码器（Rockbox libwma GPLv2/LGPL 移植 + PSRAM arena 改造 + push 版 ASF 解析）。docs/WebDAV订阅播放方案.md M1",
+    "frameworks": "*",
+    "platforms": "*"
+}

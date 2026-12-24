@@ -1,0 +1,8 @@
+{
+    "name": "TuneAccel",
+    "version": "1.0.0",
+    "description": "手动调谐拨轮加速状态机（连击渐进升档，方案 v2 §33），纯逻辑无硬件依赖",
+    "license": "MIT",
+    "frameworks": "*",
+    "platforms": "*"
+}

@@ -1,0 +1,32 @@
+# My4732Radio OTA + 心跳上报 nginx 站点配置样例
+# docs/OTA与心跳上报方案.md §5.1 —— NAS（群晖/威联通/通用 Linux）nginx 纯静态部署
+#
+# 部署步骤：
+#   1. 建目录 /srv/my4732/fw/（Windows NAS 则对应共享目录）
+#   2. 本文件并入 nginx 配置（群晖：控制面板→应用程序门户→反向代理，或直接改
+#      /etc/nginx/app.d/ 下 conf；通用 Linux：sites-enabled 或 conf.d 引入）
+#   3. nginx -t && nginx -s reload
+#   4. python tools/release_fw.py 产出的两个文件拷入 /srv/my4732/fw/
+#   5. 浏览器验证 http://<NAS>:8088/fw/manifest.json 可下载
+# 自检：access_log 必须开启且 log_format 含 $request（含 query string 整行），
+#       否则心跳统计静默归零（方案 §5.1 可运维自检项）。
+
+server {
+    listen 8088;
+    server_name _;
+    root /srv/my4732;
+
+    # 心跳探针：无实体文件，命中即落 access_log（204 无实体）
+    # 统计口径：UV=sn 去重 / DAU=日期+sn 去重 / 版本分布=fw 聚合（方案 §5.3）
+    location = /hb { return 204; }
+
+    # 清单禁缓存（设备端另有 ?t=<epoch> 双保险；套 CDN 时此处+CDN 规则缺一不可）
+    location = /fw/manifest.json {
+        add_header Cache-Control "no-store";
+    }
+
+    # 固件与目录默认（sendfile 内核默认开；历史版本 bin 保留可回退发布）
+    location /fw/ { }
+
+    access_log /var/log/nginx/my4732_access.log combined;
+}

@@ -1,0 +1,9 @@
+{
+  "name": "WeatherCities",
+  "version": "1.0.0",
+  "description": "天气城市码表查询（中国天气网 9 位码，PROGMEM 三级表，UTF-8 子串多段匹配）",
+  "build": {
+    "includeDir": ".",
+    "srcDir": "."
+  }
+}

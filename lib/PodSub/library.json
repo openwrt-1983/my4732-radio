@@ -1,0 +1,8 @@
+{
+    "name": "PodSub",
+    "version": "1.0.0",
+    "description": "播客订阅（docs/三源订阅化方案.md §5）：sub.txt/RSS→主题/节目清单→LittleFS /pod",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

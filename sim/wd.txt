@@ -1,0 +1,8 @@
+[stub] radio_init: ready=1 band=0 mod=0 freq=97400 step=100
+[sim] after radio_init: ready=1 band=0 mod=0 freq=97400 step=100
+[dbg] appui: create screen
+[dbg] appui: call page create
+[dbg] radioCreate enter
+[dbg] create end
+[sim] radio page created
+[wheeldbg] OpenAt item=20 -> focus=20

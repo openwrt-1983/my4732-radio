@@ -1,0 +1,8 @@
+{
+    "name": "VolumeMap",
+    "version": "1.0.0",
+    "description": "全局音量唯一真源（0-31）与两台收音机量程映射（SI4732 0-63 / AudioI2S 0-21）",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

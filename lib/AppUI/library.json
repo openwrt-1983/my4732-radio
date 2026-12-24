@@ -1,0 +1,8 @@
+{
+    "name": "AppUI",
+    "version": "1.0.0",
+    "description": "轻量页面路由（AppPage 描述页 + screen 切换节流 + 按压会话 swallow + 拨轮事件分发）",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

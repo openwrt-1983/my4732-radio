@@ -1,0 +1,8 @@
+{
+    "name": "RadioSub",
+    "version": "1.0.0",
+    "description": "电台目录 TXT 订阅（docs/三源订阅化方案.md §4）：URL→TXT→ConfigStore 整域导入",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

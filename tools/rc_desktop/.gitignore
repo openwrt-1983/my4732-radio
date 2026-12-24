@@ -1,0 +1,5 @@
+target/
+dist/
+rcdesk-data/
+rcdesk.ini
+.clear_cache_on_start

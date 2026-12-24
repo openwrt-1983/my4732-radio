@@ -1,0 +1,8 @@
+{
+    "name": "RbSync",
+    "version": "1.0.0",
+    "description": "Radio Browser 在线电台目录同步：NAS 静态缓存 → netSvc 会话内导入（方案 §3）；RbSyncLogic 纯函数 native 可测",
+    "license": "MIT",
+    "frameworks": "*",
+    "platforms": "*"
+}

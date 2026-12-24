@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OTA 管理平台</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1c2733;--mut:#66788c;--acc:#0b6cd4;--ok:#1a9e5c;--warn:#c2620a;--bad:#c0392b;--line:#dde5ec}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+body.locked{overflow:hidden}
+#shell{display:flex;min-height:100vh}
+#sidenav{width:200px;flex:0 0 200px;background:#16202b;color:#c8d4e0;display:flex;flex-direction:column}
+#sidenav .brand{font-weight:700;font-size:16px;padding:16px 16px 12px;color:#fff;letter-spacing:1px}
+#sidenav nav{display:flex;flex-direction:column;padding:6px 8px;gap:2px}
+#sidenav .navitem{display:block;padding:9px 12px;border-radius:8px;color:#c8d4e0;text-decoration:none;font-size:14px}
+#sidenav .navitem:hover{background:#223140}
+#sidenav .navitem.on{background:#0b6cd4;color:#fff;font-weight:600}
+#content{flex:1;min-width:0;display:flex;flex-direction:column}
+#topbar{background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;align-items:center}
+#crumb{font-weight:600}
+.spacer{flex:1}
+#burger{display:none}
+main#view{flex:1;width:100%;padding:16px 18px}
+footer#foot{width:100%;padding:2px 18px 26px;color:var(--mut);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.kpirow{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:12px}
+a.kpi{text-decoration:none;color:inherit;display:block}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 12px;text-align:center}
+.kpi b{display:block;font-size:30px}.kpi span{color:var(--mut);font-size:12px}
+.kpi:hover{border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600;white-space:nowrap}
+input,textarea,select,button{font:inherit}
+input,textarea,select{border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;background:#fff}
+button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 12px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{border:none;background:none}
+button.dan{color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.row>*{flex:1 1 140px}.row>button,.row>h3,.row>span{flex:0 0 auto}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c4ced8}
+.dot.on{background:var(--ok)}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#e8eef5;color:var(--mut)}
+.tag.cur{background:#e2f5ea;color:var(--ok)}.tag.del{background:#f8e4e2;color:var(--bad)}
+h3{margin:0 0 10px}
+/* 覆盖层：弹窗 z200 / 通知 z300 */
+.layer{position:fixed;inset:0;z-index:100}
+.layer .mask{position:absolute;inset:0;background:rgba(15,26,38,.45)}
+.card table tr.sel td{background:#eaf3fc}
+.card table tr.click{cursor:pointer}
+#modal-layer{z-index:200}
+.modal-box{position:absolute;left:50%;top:14%;transform:translateX(-50%);width:min(520px,92vw);max-height:78vh;overflow-y:auto;background:var(--card);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:18px}
+.tabbar{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:12px 0}
+.tabbar button{border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-2px;padding:7px 14px}
+.tabbar button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#22303e;color:#fff;padding:9px 18px;border-radius:8px;opacity:0;transition:.25s;max-width:80vw;z-index:300}
+#toast.show{opacity:1}
+/* 登录与移动端（≥700px 一律显示左导航，普通窗口绝不退化为整页） */
+form.login{max-width:340px;margin:10vh auto}
+@media(max-width:700px){
+  #sidenav{position:fixed;inset:0 auto 0 0;z-index:150;width:220px;transform:translateX(-100%);transition:.2s}
+  #sidenav.open{transform:none}
+  #burger{display:inline-block}
+  .kpirow{grid-template-columns:1fr 1fr}
+  table{display:block;overflow-x:auto}th,td{white-space:nowrap}
+}
+</style>
+</head>
+<body>
+<div id="shell">
+  <aside id="sidenav">
+    <div class="brand">OTA 管理平台</div>
+    <nav id="navlist"></nav>
+  </aside>
+  <div id="content">
+    <header id="topbar">
+      <button id="burger" class="ghost" title="菜单">☰</button>
+      <span id="crumb"></span>
+      <span class="spacer"></span>
+      <span id="who" class="mut"></span>
+      <button id="btn-pwd" hidden>改密</button>
+      <button id="btn-out" hidden>登出</button>
+    </header>
+    <main id="view"></main>
+    <footer id="foot" hidden>
+      <div>口径披露：在线/存活 = 最近 15 分钟有心跳（心跳时机 = 开机 + 6 小时周期，设备非常驻在线，即"最近开过机"）；平台宕机期间的心跳无补偿上报。开机次数为设备 NVS 累计值，设备清空 NVS 后会回落，不做单调承诺。崩溃丢数据窗口：丢心跳计数增量（约 0~1 次）+ 最近心跳时间回退到上次落盘。公网恶意刷 sn 场景下即时落盘有每分钟限额，激活/周期首跳最坏顺延约 30 秒。</div>
+    </footer>
+  </div>
+</div>
+<div id="modal-layer" class="layer" style="z-index:200" hidden><div class="mask"></div><div class="modal-box" id="modal-box"></div></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* 管理页前端 v3：三项主级导航（首页/项目管理/设备管理）原地切换；
+ * 二级内容一律居中弹窗（项目管理页下方页签承载项目详情），零页面跳转。DOM 一律 textContent（防存储型 XSS）。 */
+const $ = (id) => document.getElementById(id);
+const V = $('view');
+let CSRF = null, ME = null;
+const devFilter = { project: '', online: '', q: '' };
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'html') throw new Error('禁止 innerHTML');
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;
+}
+function toast(msg, bad) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.background = bad ? '#8c2f26' : '#22303e';
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function fmtTime(sec) {
+  if (!sec) return '—';
+  const d = new Date(sec * 1000), p = (x) => String(x).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : (n / 1024).toFixed(1) + ' KB'; }
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers);
+  if (opts.body && !(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+  if (opts.write) headers['X-CSRF-Token'] = CSRF || '';
+  const res = await fetch(path, { method: opts.method || (opts.body ? 'POST' : 'GET'), headers, body: opts.body });
+  if (res.status === 401 && path !== '/api/login') { renderLogin(); throw { status: 401, message: '请先登录' }; }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw { status: res.status, message: data.error || ('HTTP ' + res.status) };
+  return data;
+}
+const write = (path, method, body) => api(path, { method, body: JSON.stringify(body || {}), write: true });
+
+/* ---------- 覆盖层系统：居中弹窗（z200）；ESC·遮罩·取消 关闭；开启锁滚动 ---------- */
+function lockScroll() {
+  document.body.classList.toggle('locked', !$('modal-layer').hidden);
+}
+function openModal(node) {
+  $('modal-box').replaceChildren(node);
+  $('modal-layer').hidden = false;
+  lockScroll();
+}
+function closeModal() { $('modal-layer').hidden = true; $('modal-box').replaceChildren(); lockScroll(); }
+$('modal-layer').addEventListener('click', (e) => { if (e.target.classList.contains('mask')) closeModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('modal-layer').hidden) closeModal();
+});
+
+/* ---------- 主级导航 ---------- */
+const NAV = [
+  { id: 'home', label: '首页', hash: '#/home' },
+  { id: 'projects', label: '项目管理', hash: '#/projects' },
+  { id: 'devices', label: '设备管理', hash: '#/devices' },
+];
+function renderNav(active) {
+  $('navlist').replaceChildren(...NAV.map((n) =>
+    el('a', { class: 'navitem' + (n.id === active ? ' on' : ''), href: n.hash, onclick: () => $('sidenav').classList.remove('open') }, n.label)));
+}
+function setCrumb(t) { $('crumb').textContent = t; }
+function showFoot(v) { $('foot').hidden = !v; }
+
+/* ---------- 登录 ---------- */
+function renderLogin() {
+  CSRF = null; ME = null;
+  $('sidenav').style.display = 'none';
+  $('btn-out').hidden = true; $('btn-pwd').hidden = true;
+  $('who').textContent = ''; setCrumb(''); showFoot(false);
+  const err = modalErr();
+  V.replaceChildren(el('form', { class: 'card login', onsubmit: onLogin },
+    el('h2', null, '管理员登录'),
+    el('p', { class: 'mut' }, '同 IP 连续 5 次失败将锁定 10 分钟。'),
+    el('label', null, '用户名', el('input', { name: 'u', autocomplete: 'username', value: 'admin' })),
+    el('p'),
+    el('label', null, '密码', el('input', { name: 'p', type: 'password', autocomplete: 'current-password' })),
+    err,
+    el('p'),
+    el('button', { class: 'pri', type: 'submit' }, '登 录')));
+  window.__loginErr = err;
+}
+async function onLogin(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  try {
+    const r = await api('/api/login', { body: JSON.stringify({ username: f.u.value, password: f.p.value }) });
+    CSRF = r.csrf_token; ME = r.username;
+    $('sidenav').style.display = '';
+    $('btn-out').hidden = false; $('btn-pwd').hidden = false;
+    $('who').textContent = ME;
+    location.hash = '#/home';
+    route();
+  } catch (e) {
+    const err = window.__loginErr;
+    if (err) { err.textContent = e.message || '登录失败'; err.hidden = false; }
+  }
+}
+
+/* ---------- 首页 ---------- */
+async function renderHome() {
+  setCrumb('首页'); showFoot(true); renderNav('home');
+  let ov, evs;
+  try { [ov, evs] = await Promise.all([api('/api/overview'), api('/api/events')]); }
+  catch (e) { if (e.status !== 401) toast(e.message, true); return; }
+  const kpi = (num, label, hash) => el('a', { class: 'kpi', href: hash }, el('b', null, num), el('span', null, label));
+  const tb = el('table');
+  tb.append(el('tr', null, ...['时间', '项目', '操作者', '动作', '详情'].map((t) => el('th', null, t))));
+  for (const e of evs.slice(0, 10)) tb.append(el('tr', null,
+    el('td', null, fmtTime(e.ts)), el('td', null, e.project || '—'),
+    el('td', null, e.username || '系统'), el('td', null, e.action), el('td', null, e.detail)));
+  V.replaceChildren(
+    el('div', { class: 'kpirow' },
+      kpi(ov.projects, '项目数', '#/projects'),
+      kpi(ov.firmware_versions, '固件版本数（不含已删）', '#/projects'),
+      kpi(ov.devices, '机器总数', '#/devices'),
+      kpi(ov.online, '存活设备（15 分钟内有心跳）', '#/devices?online=1')),
+    el('div', { class: 'card' }, el('h3', null, '最近动态'), tb,
+      el('p', { class: 'mut' }, '完整审计流在各项目的「操作审计」页签内。')));
+}
+
+/* ---------- 项目管理：上（项目表格）下（固件管理/操作审计 页签） ---------- */
+let selProject = null;
+async function renderProjects() {
+  setCrumb('项目管理'); showFoot(false); renderNav('projects');
+  let list;
+  try { list = await api('/api/projects'); } catch (e) { if (e.status !== 401) toast(e.message, true); return; }
+  if (!list.some((p) => p.name === selProject)) selProject = list.length ? list[0].name : null;
+  const tb = el('table');
+  tb.append(el('tr', null, ...['项目名', '描述', '固件版本数', '当前发布版本', '激活设备', '在线设备', '操作'].map((t) => el('th', null, t))));
+  for (const p of list) {
+    tb.append(el('tr', { class: 'click' + (p.name === selProject ? ' sel' : ''), onclick: (e) => {
+      if (selProject === p.name) return;
+      selProject = p.name;
+      tb.querySelectorAll('tr').forEach((r) => r.classList.remove('sel'));
+      e.currentTarget.classList.add('sel');
+      fillDetail();
+    } },
+      el('td', null, el('b', null, p.name)),
+      el('td', null, p.description || el('span', { class: 'mut' }, '—')),
+      el('td', null, p.firmware_count),
+      el('td', null, p.current ? el('span', { class: 'tag cur' }, p.current.version) : el('span', { class: 'mut' }, '未发布')),
+      el('td', null, p.activated),
+      el('td', null, el('span', { class: p.online ? 'ok' : 'mut' }, p.online)),
+      (() => { const td = el('td'); td.append(el('button', { class: 'dan', onclick: (ev) => { ev.stopPropagation(); deleteProjectModal(p); } }, '删除')); return td; })()));
+  }
+  const tableCard = el('div', { class: 'card' },
+    el('div', { class: 'row' }, el('h3', null, '项目'), el('span', { class: 'mut' }, '点击行 → 在下方页签管理该项目的固件'), el('span', { class: 'spacer' }),
+      el('button', { class: 'pri', onclick: newProjectModal }, '新建项目')));
+  if (list.length) tableCard.append(tb); else tableCard.append(el('p', { class: 'mut' }, '暂无项目，点右上角新建。'));
+  V.replaceChildren(tableCard, el('div', { class: 'card' }, el('p', { class: 'mut' }, '加载中…')));
+  if (selProject) fillDetail();
+}
+/* 弹窗内联报错：服务端/前端校验错误必须显示在弹窗内，不依赖底部 toast */
+function modalErr() { return el('p', { class: 'bad', hidden: '' }); }
+function showErr(err, msg) { err.textContent = msg; err.hidden = false; }
+const RE_PROJECT_UI = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const RESERVED_UI = ['api', 'admin', 'favicon.ico', 'health'];
+function projectHint(name) {
+  if (!name) return '';
+  if (!RE_PROJECT_UI.test(name)) return '项目名需字母开头，仅小写字母/数字/连字符，1-32 位';
+  if (RESERVED_UI.includes(name)) return '该名称为系统保留（api/admin/health/favicon.ico），不可用';
+  return '';
+}
+function newProjectModal() {
+  const nameIn = el('input', { placeholder: '如 smart-button（输入的大写会自动转小写）' });
+  const descIn = el('input', { placeholder: '描述（可选）' });
+  const err = modalErr();
+  nameIn.addEventListener('input', () => {
+    const lower = nameIn.value.trim().toLowerCase();
+    if (lower !== nameIn.value) nameIn.value = lower;
+    const h = projectHint(nameIn.value.trim());
+    err.hidden = !h; if (h) err.textContent = h;
+  });
+  openModal(el('div', null,
+    el('h3', null, '新建项目'),
+    el('p', null, el('label', null, '项目名', nameIn)),
+    err,
+    el('p', null, el('label', null, '描述', descIn)),
+    el('div', { class: 'row' },
+      el('button', { onclick: closeModal }, '取消'),
+      el('button', { class: 'pri', onclick: async () => {
+        const name = nameIn.value.trim();
+        const h = projectHint(name);
+        if (h) return showErr(err, h);
+        try { await write('/api/projects', 'POST', { name, description: descIn.value.trim() }); }
+        catch (e) { return showErr(err, e.message); }
+        closeModal(); toast('已创建 ' + name); selProject = name; route();
+      } }, '创建'))));
+}
+
+/* ---------- 项目详情区（页面下半部：固件管理 / 操作审计 页签） ---------- */
+async function fillDetail() {
+  const name = selProject;
+  let summary, fw, evs;
+  try {
+    [summary, fw, evs] = await Promise.all([
+      api('/api/projects/' + name),
+      api(`/api/projects/${name}/firmware`),
+      api(`/api/projects/${name}/events`)]);
+  } catch (e) { toast(e.message, true); return; }
+  const cards = V.children;
+  if (cards.length < 2 || name !== selProject) return; /* 已切页/已换选中项：丢弃过期响应 */
+  const detail = cards[cards.length - 1];
+  let tab = 'fw';
+  const tabbar = el('div', { class: 'tabbar' });
+  const body = el('div');
+  const refresh = () => { renderProjects(); }; /* 写后整页重取（表格计数+页签内容） */
+
+  const head = el('div', { class: 'row' },
+    el('h3', null, name),
+    summary.current ? el('span', { class: 'tag cur' }, `当前发布 ${summary.current.version}`) : el('span', { class: 'tag' }, '未发布'),
+    el('span', { class: 'mut' }, summary.description || ''),
+    el('span', { class: 'spacer' }),
+    el('button', { onclick: () => editDescModal(name, summary.description, refresh) }, '改描述'));
+
+  const fwTab = () => {
+    const tb = el('table');
+    tb.append(el('tr', null, ...['版本', '说明', '大小', 'SHA256', '上传时间', '状态', '操作'].map((t) => el('th', null, t))));
+    for (const f of fw) {
+      const ops = el('td');
+      if (!f.deleted && !f.active) ops.append(el('button', { onclick: () => activateModal(name, f, refresh) }, '设为当前'), ' ');
+      if (!f.deleted) ops.append(el('button', { onclick: () => editNotesModal(name, f, refresh) }, '改说明'), ' ');
+      if (!f.deleted && !f.active) ops.append(el('button', { class: 'dan', onclick: () => deleteFwModal(name, f, refresh) }, '删除'));
+      tb.append(el('tr', null,
+        el('td', null, el('b', null, f.version)),
+        el('td', null, f.notes),
+        el('td', null, fmtSize(f.size)),
+        el('td', { class: 'mut' }, f.sha256.slice(0, 12) + '…'),
+        el('td', null, fmtTime(f.created_at)),
+        el('td', null, el('span', { class: 'tag' + (f.active ? ' cur' : f.deleted ? ' del' : '') },
+          f.active ? '当前发布' : f.deleted ? '已删除' : '未发布')),
+        ops));
+    }
+    return el('div', null,
+      el('div', { class: 'row' },
+        el('span', { class: 'mut' }, '发布=切换牵引版本；回退仅对未升级设备有效（设备只升不降）。'),
+        el('span', { class: 'spacer' }),
+        el('button', { class: 'pri', onclick: () => uploadModal(name, refresh) }, '上传固件')),
+      fw.length ? tb : el('p', { class: 'mut' }, '还没有固件版本，点右上角上传。'));
+  };
+  const evTab = () => {
+    const tb = el('table');
+    tb.append(el('tr', null, ...['时间', '操作者', '动作', '详情'].map((t) => el('th', null, t))));
+    for (const e of evs) tb.append(el('tr', null, el('td', null, fmtTime(e.ts)), el('td', null, e.username || '系统'), el('td', null, e.action), el('td', null, e.detail)));
+    return tb;
+  };
+  const renderTab = () => {
+    tabbar.replaceChildren(
+      el('button', { class: tab === 'fw' ? 'on' : '', onclick: () => { tab = 'fw'; renderTab(); } }, `固件管理（${fw.length}）`),
+      el('button', { class: tab === 'ev' ? 'on' : '', onclick: () => { tab = 'ev'; renderTab(); } }, '操作审计'));
+    body.replaceChildren(tab === 'fw' ? fwTab() : evTab());
+  };
+  renderTab();
+  detail.replaceChildren(head, tabbar, body);
+}
+
+function deleteProjectModal(p) {
+  const err = modalErr();
+  openModal(el('div', null,
+    el('h3', null, `删除项目 ${p.name}？`),
+    el('p', { class: 'mut' }, '要求：项目下无任何固件记录（含已删除）且无设备记录。'),
+    err,
+    el('div', { class: 'row' },
+      el('button', { onclick: closeModal }, '取消'),
+      el('button', { class: 'dan', onclick: async () => {
+        try { await write('/api/projects/' + p.name, 'DELETE'); }
+        catch (e) { return showErr(err, e.message); }
+        closeModal(); selProject = null; toast('已删除 ' + p.name); renderProjects();
+      } }, '确认删除'))));
+}
+
+function activateModal(name, f, refresh) {
+  const err = modalErr();
+  openModal(el('div', null,
+    el('h3', null, `把 ${name} 的当前发布版本设为 ${f.version}？`),
+    el('p', { class: 'warn' }, '这只改变"牵引版本"：尚未升级的设备下次检查会升到该版本；已升级到更高版本的设备不会自动降级（设备只升不降）。'),
+    err,
+    el('div', { class: 'row' },
+      el('button', { onclick: closeModal }, '取消'),
+      el('button', { class: 'pri', onclick: async () => {
+        try { await write(`/api/projects/${name}/activate`, 'POST', { id: f.id }); }
+        catch (e) { return showErr(err, e.message); }
+        closeModal(); toast('当前版本 = ' + f.version); refresh();
+      } }, '确认设为当前'))));
+}
+function deleteFwModal(name, f, refresh) {
+  const err = modalErr();
+  openModal(el('div', null,
+    el('h3', null, `软删除固件 ${f.version}？`),
+    el('p', { class: 'mut' }, '列表灰显可查；同版本号（含已删除历史）不可重传；当前发布版本不可删。'),
+    err,
+    el('div', { class: 'row' },
+      el('button', { onclick: closeModal }, '取消'),
+      el('button', { class: 'dan', onclick: async () => {
+        try { await write(`/api/projects/${name}/firmware/${f.id}`, 'DELETE'); }
+        catch (e) { return showErr(err, e.message); }
+        closeModal(); toast('已删除 ' + f.version); refresh();
+      } }, '确认删除'))));
+}
+function editNotesModal(name, f, refresh) {
+  const ta = el('textarea', { rows: 3 });
+  ta.value = f.notes;
+  const err = modalErr();
+  openModal(el('div', null,
+    el('h3', null, `修改 ${f.version} 的更新说明`),
+    ta,
+    err,
+    el('div', { class: 'row' },
+      el('button', { onclick: closeModal }, '取消'),
+      el('button', { class: 'pri', onclick: async () => {
+        try { await write(`/api/projects/${name}/firmware/${f.id}`, 'PUT', { notes: ta.value }); }
+        catch (e) { return showErr(err, e.message); }
+        closeModal(); toast('已保存'); refresh();
+      } }, '保存'))));
+}
+function editDescModal(name, desc, refresh) {
+  const inp = el('input');
+  inp.value = desc || '';
+  const err = modalErr();
+  openModal(el('div', null,
+    el('h3', null, '修改项目描述'),
+    inp,
+    err,
+    el('div', { class: 'row' },
+      el('button', { onclick: closeModal }, '取消'),
+      el('button', { class: 'pri', onclick: async () => {
+        try { await write('/api/projects/' + name, 'PUT', { description: inp.value }); }
+        catch (e) { return showErr(err, e.message); }
+        closeModal(); toast('已保存'); refresh();
+      } }, '保存'))));
+}
+function uploadModal(name, refresh) {
+  const binIn = el('input', { type: 'file', accept: '.bin' });
+  const verIn = el('input', { placeholder: '版本号 x.y.z（三段式，如 1.0.0）' });
+  const notesIn = el('textarea', { rows: 2, placeholder: '更新说明（必填，仅管理页展示，不下发设备）' });
+  const err = modalErr();
+  openModal(el('form', { onsubmit: (ev) => { ev.preventDefault(); doUpload(); } },
+    el('h3', null, `上传固件 → ${name}`),
+    el('p', null, el('label', null, '固件 bin（首字节须 0xE9，≤6.5MB）', binIn)),
+    el('p', null, el('label', null, '版本号', verIn)),
+    el('p', null, el('label', null, '更新说明', notesIn)),
+    err,
+    el('div', { class: 'row' },
+      el('button', { type: 'button', onclick: closeModal }, '取消'),
+      el('button', { class: 'pri', type: 'submit' }, '上传'))));
+  async function doUpload() {
+    if (!binIn.files[0]) return showErr(err, '请选择固件 bin 文件');
+    if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(verIn.value.trim())) return showErr(err, '版本号必须为三段式 x.y.z（不支持 -rc1 / v 前缀）');
+    if (!notesIn.value.trim()) return showErr(err, '更新说明必填');
+    const fd = new FormData();
+    fd.append('version', verIn.value.trim());
+    fd.append('notes', notesIn.value);
+    fd.append('filename', binIn.files[0].name);
+    fd.append('firmware', binIn.files[0]);
+    let r;
+    try { r = await api(`/api/projects/${name}/firmware`, { method: 'POST', body: fd, write: true }); }
+    catch (e) { return showErr(err, e.message); }
+    closeModal(); toast(`已上传 ${r.version}（sha256=${r.sha256.slice(0, 12)}…）`); refresh();
+  }
+}
+
+/* ---------- 设备管理 ---------- */
+async function renderDevices() {
+  setCrumb('设备管理'); showFoot(true); renderNav('devices');
+  const qs = new URLSearchParams();
+  if (devFilter.project) qs.set('project', devFilter.project);
+  if (devFilter.online) qs.set('online', devFilter.online);
+  let dev, projects;
+  try { [dev, projects] = await Promise.all([api('/api/devices' + (qs.toString() ? '?' + qs : '')), api('/api/projects')]); }
+  catch (e) { if (e.status !== 401) toast(e.message, true); return; }
+
+  const projSel = el('select', { onchange: (e) => { devFilter.project = e.target.value; renderDevices(); } },
+    el('option', { value: '' }, '全部项目'),
+    ...projects.map((p) => el('option', { value: p.name, ...(devFilter.project === p.name ? { selected: '' } : {}) }, p.name)));
+  const stSel = el('select', { onchange: (e) => { devFilter.online = e.target.value; renderDevices(); } },
+    el('option', { value: '' }, '全部状态'),
+    el('option', { value: '1', ...(devFilter.online === '1' ? { selected: '' } : {}) }, '在线'),
+    el('option', { value: '0', ...(devFilter.online === '0' ? { selected: '' } : {}) }, '离线'));
+  const qIn = el('input', { placeholder: 'SN 搜索（行内即时过滤）', value: devFilter.q });
+  qIn.addEventListener('input', () => { devFilter.q = qIn.value; fillRows(); });
+
+  const tb = el('table');
+  tb.append(el('tr', null, ...['SN', '所属项目', '固件版本', '状态', '首次上线', '最后上线', '开机次数', '上报次数', '设备时钟', '操作'].map((t) => el('th', null, t))));
+  function fillRows() {
+    const q = devFilter.q.trim().toUpperCase();
+    const rows = q ? dev.rows.filter((r) => r.sn.includes(q)) : dev.rows;
+    tb.replaceChildren(el('tr', null, ...['SN', '所属项目', '固件版本', '状态', '首次上线', '最后上线', '开机次数', '上报次数', '设备时钟', '操作'].map((t) => el('th', null, t))));
+    for (const r of rows) {
+      tb.append(el('tr', null,
+        el('td', null, el('b', null, r.sn)),
+        el('td', null, r.project),
+        el('td', null, r.fw_version || el('span', { class: 'mut' }, '（未上报）'),
+          r.not_in_repo ? el('span', { class: 'warn' }, '（不在库内）') : ''),
+        el('td', null, el('span', { class: 'dot' + (r.online ? ' on' : '') }, ''), r.online ? '在线' : '离线'),
+        el('td', null, fmtTime(r.first_seen)),
+        el('td', null, fmtTime(r.last_seen)),
+        el('td', null, r.boot_count),
+        el('td', null, r.hb_count),
+        el('td', null, r.last_epoch ? fmtTime(r.last_epoch) : '未对时'),
+        (() => { const td = el('td'); td.append(el('button', { class: 'dan', onclick: () => deleteDeviceModal(r) }, '删除')); return td; })()));
+    }
+    if (!rows.length) tb.append(el('tr', null, el('td', { colspan: '10', class: 'mut' }, '没有匹配的设备。')));
+  }
+  function deleteDeviceModal(r) {
+    openModal(el('div', null,
+      el('h3', null, `删除设备行 ${r.sn}？`),
+      el('p', { class: 'mut' }, `所属项目 ${r.project}；删除即丢该机统计（兜底能力：公网伪造 sn 灌入的脏数据在此清理；设备下次心跳会重新建档）。`),
+      el('div', { class: 'row' },
+        el('button', { onclick: closeModal }, '取消'),
+        el('button', { class: 'dan', onclick: async () => {
+          try { await write(`/api/projects/${r.project}/devices/${r.id}`, 'DELETE'); }
+          catch (e) { return toast(e.message, true); }
+          closeModal(); toast('已删除 ' + r.sn); renderDevices();
+        } }, '确认删除'))));
+  }
+  fillRows();
+  V.replaceChildren(
+    el('div', { class: 'kpirow' },
+      el('div', { class: 'kpi' }, el('b', null, dev.activated), el('span', null, '机器总数（所选项目）')),
+      el('div', { class: 'kpi' }, el('b', { class: dev.online ? 'ok' : '' }, dev.online), el('span', null, '存活设备（15 分钟内有心跳）'))),
+    el('div', { class: 'card' },
+      el('div', { class: 'row' }, projSel, stSel, qIn),
+      tb));
+}
+
+/* ---------- 改密 / 登出 ---------- */
+$('btn-out').addEventListener('click', async () => {
+  try { await write('/api/logout', 'POST'); } catch (_) { /* ignore */ }
+  renderLogin();
+});
+$('btn-pwd').addEventListener('click', () => {
+  const oldp = el('input', { type: 'password', placeholder: '旧密码' });
+  const newp = el('input', { type: 'password', placeholder: '新密码（至少 12 位）' });
+  openModal(el('div', null,
+    el('h3', null, '修改密码'),
+    el('p', null, oldp), el('p', null, newp),
+    el('p', { class: 'mut' }, '改密后所有会话失效，需重新登录。'),
+    el('div', { class: 'row' },
+      el('button', { onclick: closeModal }, '取消'),
+      el('button', { class: 'pri', onclick: async () => {
+        try { await write('/api/change-password', 'POST', { old_password: oldp.value, new_password: newp.value }); }
+        catch (e) { return toast(e.message, true); }
+        closeModal(); toast('密码已修改，请重新登录'); renderLogin();
+      } }, '保存'))));
+});
+$('burger').addEventListener('click', () => $('sidenav').classList.toggle('open'));
+
+/* ---------- 路由（仅三个主级视图） ---------- */
+function route() {
+  const h = location.hash || '#/home';
+  const [path, query] = h.split('?');
+  if (path.startsWith('#/projects')) { renderProjects(); return; }
+  if (path.startsWith('#/devices')) {
+    if (query) for (const [k, v] of new URLSearchParams(query)) devFilter[k] = v;
+    renderDevices(); return;
+  }
+  renderHome();
+}
+window.addEventListener('hashchange', route);
+/* 启动引导：已有会话→进主视图；否则登录页 */
+api('/api/me').then((r) => {
+  ME = r.username; CSRF = r.csrf_token;
+  $('who').textContent = ME;
+  $('btn-out').hidden = false; $('btn-pwd').hidden = false;
+  $('sidenav').style.display = '';
+  route();
+}).catch(() => renderLogin());
+</script>
+</body>
+</html>

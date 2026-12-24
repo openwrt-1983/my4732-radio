@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MyRadio 遥控 APK 壳（2026-11-15 用户立项「终极形态」）：纯容器加载 RC 页面活站，
+     页面更新零发版；全 HTTP 链（设备 API+NAS 站点）→ usesCleartextTraffic 必开。
+     零第三方依赖：单 Activity + android.webkit.WebView，手工流水线构建（无 Gradle/AGP）。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="local.myradio.rc" android:versionCode="2" android:versionName="1.1">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <application android:label="MyRadio 遥控" android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true" android:theme="@style/AppTheme"
+        android:allowBackup="false" android:hardwareAccelerated="true">
+        <activity android:name=".MainActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

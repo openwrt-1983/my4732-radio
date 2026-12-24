@@ -1,0 +1,15 @@
+HTTP/1.1 200 OK
+Server: marco/3.2
+Date: Sun, 27 Sep 2026 09:19:59 GMT
+Content-Type: application/json;charset=UTF-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Vary: Accept-Encoding
+X-Source: C/200
+Accept-Ranges: bytes
+Expires: Sun, 27 Sep 2026 10:09:59 GMT
+Cache-Control: max-age=3000
+Age: 0
+X-Request-Id: f585873dddea4bf93fee2faaff2bced0
+Via: S.mix-hz-fdi-171, T.171.M, V.mix-hz-fdi-171, T.22.M, M.cmn-js-czx4-020
+

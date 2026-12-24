@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>播客源配置页 DEMO v2（三概念定稿）</title>
+<style>
+  body{background:#141210;color:#e8e2d5;font:15px system-ui,'Microsoft YaHei';margin:0;padding:14px}
+  .bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .bar .ttl{font-size:16px;font-weight:700;color:#d8a94e}
+  .bar .mode{font-size:11px;color:#8d857a;margin-left:auto}
+  .card{background:#1e1b17;border:1px solid #2e2a24;border-radius:14px;padding:13px;margin-top:12px}
+  .step{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+  .step .no{background:#d8a94e;color:#141210;border-radius:99px;font-size:11px;font-weight:700;
+    padding:1px 8px;flex:0 0 auto}
+  .step .nm{font-size:14px;font-weight:600;color:#f0e7d2}
+  .step .hint{font-size:11px;color:#8d857a}
+  input[type=text],textarea{width:100%;box-sizing:border-box;background:#141210;color:#f0e7d2;
+    border:1px solid #3a352e;border-radius:8px;padding:9px 10px;font-size:13px;outline:none;font-family:inherit}
+  textarea{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;resize:vertical}
+  input:focus,textarea:focus{border-color:#d8a94e88}
+  .frow{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}
+  button{background:#26221c;color:#e8e2d5;border:1px solid #3a352e;border-radius:8px;
+    padding:8px 12px;font-size:13px;cursor:pointer;min-height:34px;font-family:inherit}
+  button.pri{color:#141210;background:#d8a94e;border-color:#d8a94e;font-weight:700}
+  button:disabled{opacity:.5;cursor:default}
+  .msg{font-size:12px;color:#8d857a}
+  .msg.ok{color:#7ec97e}.msg.err{color:#e07a6a}
+  .arrow{color:#d8a94e;text-align:center;font-size:15px;margin:2px 0}
+  /* 弹窗 */
+  .wrap{position:fixed;inset:0;background:#000c;z-index:60;display:none;align-items:center;justify-content:center}
+  .box{background:#1e1b17;border:1px solid #3a352e;border-radius:12px;padding:13px;
+    width:min(600px,94vw);max-height:88vh;display:flex;flex-direction:column}
+  .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+  .head .t{font-size:13px;color:#8d857a}
+  .x{background:none;border:none;color:#8d857a;font-size:17px;cursor:pointer;padding:2px 8px}
+  .bar2{height:5px;background:#141210;border-radius:3px;margin-top:4px;overflow:hidden}
+  .bar2>i{display:block;height:100%;background:#d8a94e;width:0%;transition:width .3s}
+  .cols{display:flex;gap:8px;min-height:0;flex:1;margin-top:6px}
+  .left{flex:0 0 44%;min-width:0;background:#141210;border:1px solid #2e2a24;border-radius:8px;
+    overflow-y:auto;max-height:52vh}
+  .right{flex:1;min-width:0;background:#141210;border:1px solid #2e2a24;border-radius:8px;
+    overflow-y:auto;max-height:52vh}
+  .sum{position:sticky;top:0;background:#141210;padding:7px 9px;font-size:11.5px;color:#d8a94e;
+    border-bottom:1px solid #26221c;z-index:1;letter-spacing:.5px}
+  .src{padding:8px 9px;border-bottom:1px solid #26221c;cursor:pointer;line-height:1.4}
+  .src.on{background:#26221c}
+  .src .t{font-size:12.5px;color:#e8e2d5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .src .u{font-size:10.5px;color:#8d857a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .src .n{font-size:11px;color:#d8a94e;margin-top:2px}
+  .src .n.bad{color:#e07a6a}.src .n.run{color:#8d857a}
+  .st{font-size:11px;margin-right:5px}
+  .st.ok{color:#7ec97e}.st.bad{color:#e07a6a}.st.run{color:#d8a94e}
+  .ep{display:flex;justify-content:space-between;gap:8px;padding:6px 9px;
+    border-bottom:1px solid #1e1b17;font-size:12px;color:#d8ccb4}
+  .ep .d{color:#8d857a;flex:0 0 auto;font-size:11px}
+  .empty{padding:14px 10px;font-size:12px;color:#8d857a;line-height:1.5}
+  .foot{display:flex;align-items:center;gap:8px;margin-top:9px;min-height:34px}
+  .foot .m{flex:1;font-size:11.5px;color:#8d857a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .foot .m.err{color:#e07a6a}
+  /* 下发后态 */
+  .m2{display:none}
+  .m2 .big{font-size:14px;font-weight:700;color:#f0e7d2}
+  .chip{display:inline-block;background:#26221c;border:1px solid #3a352e;border-radius:99px;
+    padding:2px 10px;font-size:11px;color:#d8a94e;margin-left:8px}
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="ttl">播客源</span>
+    <span class="mode">DEMO v3 · 静态模拟数据，不触真设备</span>
+  </div>
+
+  <!-- ============ 配置态（唯一视图；下发后 ③ 行小字刷新设备状态） ============ -->
+  <div id="cfgView">
+    <div class="card">
+      <div class="step"><span class="no">①</span><span class="nm">订阅地址</span>
+        <span class="hint">可不填</span></div>
+      <input type="text" id="subUrl" placeholder="http://…">
+      <div class="frow">
+        <button id="btnSync">↻ 同步到本地文本</button>
+        <span class="msg" id="msgUrl"></span>
+      </div>
+    </div>
+
+    <div class="arrow">▼</div>
+
+    <div class="card">
+      <div class="step"><span class="no">②</span><span class="nm">本地文本</span>
+        <span class="hint">URL 清单，每行一个</span></div>
+      <textarea id="localTxt" rows="8">https://www.ximalaya.com/album/35200768
+https://www.ximalaya.com/album/13507836
+https://www.ximalaya.com/album/81078584
+https://www.ximalaya.com/album/106614857
+http://8.137.93.238/feed.xml
+https://api.vistopia.com.cn/rss/program/286.xml
+https://api.vistopia.com.cn/rss/program/292.xml
+https://api.vistopia.com.cn/rss/program/403.xml</textarea>
+      <div class="frow">
+        <button class="pri" id="btnSave">保存</button>
+        <span class="msg" id="msgTxt"></span>
+      </div>
+    </div>
+
+    <div class="arrow">▼</div>
+
+    <div class="card">
+      <div class="step"><span class="no">③</span><span class="nm">解析并下发</span>
+        <span class="hint" id="devState">设备：8主题504集</span></div>
+      <div class="frow">
+        <button class="pri" id="btnParse">🔍 解析并下发</button>
+        <span class="msg" id="msgParse"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 解析弹窗 ============ -->
+  <div class="wrap" id="ppWrap">
+    <div class="box">
+      <div class="head"><span class="t">网站解析并下发</span><button class="x" id="ppX">✕</button></div>
+      <div class="bar2"><i id="ppBar"></i></div>
+      <div class="cols">
+        <div class="left" id="ppLeft"></div>
+        <div class="right" id="ppRight"><div class="empty">解析中…完成后点左侧源看节目</div></div>
+      </div>
+      <div class="foot">
+        <span class="m" id="ppMsg">准备…</span>
+        <button id="ppClose">关闭</button>
+        <button class="pri" id="ppPush" style="display:none">下发到设备</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+"use strict";
+var $ = function (id) { return document.getElementById(id); };
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+$("btnSync").onclick = function () {
+  var u = $("subUrl").value.trim();
+  if (!u) { $("msgUrl").textContent = "请先填订阅地址"; $("msgUrl").className = "msg err"; return; }
+  $("msgUrl").textContent = "拉取中…"; $("msgUrl").className = "msg";
+  setTimeout(function () {
+    $("localTxt").value = "#同步自 " + u + "\n" + $("localTxt").value.split("\n").slice(0, 5).join("\n");
+    $("msgUrl").textContent = "已同步 5 行（DEMO 模拟）"; $("msgUrl").className = "msg ok";
+  }, 800);
+};
+$("btnSave").onclick = function () {
+  var n = $("localTxt").value.split(/\r?\n/).filter(function (l) { l = l.trim(); return l && l[0] !== "#"; }).length;
+  $("msgTxt").textContent = "已保存（订阅地址 + " + n + " 行 URL）"; $("msgTxt").className = "msg ok";
+};
+
+/* ===== ③ 解析弹窗（读②本地文本；模拟数据 = 真机实测） ===== */
+var MOCK = [
+  { url: "https://www.ximalaya.com/album/35200768", title: "郭德纲相声专场 熊本站2017", eps: 6,
+    epsList: [["《好伦歌》张鹤伦 郎鹤焱", 1900], ["《郭大文豪》郭德纲 于谦", 1424], ["《结巴论》孟鹤堂 周九良", 1588]] },
+  { url: "https://www.ximalaya.com/album/13507836", title: "明朝那些事儿(当年明月著 王更新播讲)", eps: 13,
+    epsList: [["明朝那些事儿 第01集", 1480], ["明朝那些事儿 第02集", 1547], ["明朝那些事儿 第03集", 1253]] },
+  { url: "https://www.ximalaya.com/album/81078584", title: "音频版：国际大事评论|大国博弈|军事科普|科技讲解", eps: 100, epsList: [["第100期 大国博弈半年盘点", 2100], ["第99期", 1980]] },
+  { url: "https://www.ximalaya.com/album/106614857", title: "无损音乐", eps: 100, epsList: [["《阿里山的姑娘》DSD完整版", 260], ["《梦向何处寻》DSD完整版", 260]] },
+  { url: "http://8.137.93.238/feed.xml", title: "80/90 经典老歌 · 精选 200 首", eps: 200, epsList: [["金志文 - 我们结婚吧(电视剧《大嫁风尚》片尾曲)", 267], ["筷子兄弟 - 父亲(电影《父亲》主题曲)", 300]] },
+  { url: "https://api.vistopia.com.cn/rss/program/286.xml", title: "上台阶er", eps: 16, epsList: [["14.「声东击西」徐涛：工作不要排太满", 3694], ["13.单口喜剧专场", 2400]] },
+  { url: "https://api.vistopia.com.cn/rss/program/292.xml", title: "艺术折叠", eps: 28, epsList: [["Vol.28 展览如戏", 3300], ["Vol.27", 3050]] },
+  { url: "https://api.vistopia.com.cn/rss/program/403.xml", title: "蒋方舟·一寸", eps: 41, epsList: [["发刊词：一寸一寸救自己", 410], ["第40期", 2600]] },
+];
+var urls = [], srcs = [], feeds = [], sel = -1, timer = null, busy = false;
+
+function mmss(d) {
+  if (!d) return "";
+  return d >= 3600 ? Math.floor(d / 3600) + ":" + ("0" + Math.floor(d % 3600 / 60)).slice(-2) + ":" + ("0" + d % 60).slice(-2)
+    : Math.floor(d / 60) + ":" + ("0" + d % 60).slice(-2);
+}
+function renderLeft() {
+  var okN = 0, epN = 0;
+  for (var k = 0; k < srcs.length; k++) if (srcs[k] && srcs[k].ok) { okN++; epN += srcs[k].eps; }
+  var head = '<div class="sum">成功源 ' + okN + "/" + urls.length + " · 节目 " + epN + " 集</div>";
+  $("ppLeft").innerHTML = head + urls.map(function (u, i) {
+    var s = srcs[i] || null, cnt, cls, title, ic;
+    if (s) {
+      cnt = s.ok ? "节目 " + s.eps + " 集" : (s.err || "");
+      cls = s.ok ? "n" : "n bad";
+      title = s.ok ? s.title : "解析失败";
+      ic = s.ok ? '<span class="st ok">✓</span>' : '<span class="st bad">✗</span>';
+    } else if (i === srcs.length) {
+      cnt = "解析中…"; cls = "n run"; title = "解析中…";
+      ic = '<span class="st run">⏳</span>';
+    } else {
+      cnt = "排队等待"; cls = "n run"; title = "排队等待";
+      ic = '<span class="st run">·</span>';
+    }
+    return '<div class="src' + (i === sel ? " on" : "") + '" data-i="' + i + '">' +
+      '<div class="t">' + ic + esc(title) + '</div><div class="u">' + esc(u) + '</div>' +
+      '<div class="' + cls + '">' + esc(cnt) + "</div></div>";
+  }).join("");
+  Array.prototype.forEach.call($("ppLeft").querySelectorAll(".src"), function (row) {
+    row.onclick = function () { sel = +row.getAttribute("data-i"); renderLeft(); renderRight(); };
+  });
+}
+function renderRight() {
+  var f = feeds[sel];
+  if (!f || !f.ok) { $("ppRight").innerHTML = '<div class="empty">该源解析失败或未完成</div>'; return; }
+  $("ppRight").innerHTML = f.epsList.map(function (e) {
+    return '<div class="ep"><span>' + esc(e[0]) + '</span><span class="d">' + mmss(e[1]) + "</span></div>";
+  }).join("") || '<div class="empty">无有效集</div>';
+}
+function bar(p) { $("ppBar").style.width = Math.max(0, Math.min(100, p)) + "%"; }
+function mmsg(t, err) { $("ppMsg").textContent = t; $("ppMsg").className = "m" + (err ? " err" : ""); }
+
+$("btnParse").onclick = function () {
+  urls = $("localTxt").value.split(/\r?\n/).map(function (l) { return l.trim(); })
+    .filter(function (l) { return l && l[0] !== "#"; });
+  if (!urls.length) { $("msgParse").textContent = "本地文本为空"; $("msgParse").className = "msg err"; return; }
+  if (urls.length > 16) { $("msgParse").textContent = "最多 16 条 URL"; $("msgParse").className = "msg err"; return; }
+  busy = true; srcs = []; feeds = []; sel = -1;
+  $("ppWrap").style.display = "flex";
+  bar(4); mmsg("解析中 0/" + urls.length + "…");
+  $("ppPush").style.display = "none";
+  $("ppRight").innerHTML = '<div class="empty">解析中…完成后点左侧源看节目</div>';
+  renderLeft();
+  var i = 0;
+  timer = setInterval(function () {
+    if (i >= urls.length) {
+      clearInterval(timer); busy = false;
+      bar(100);
+      var okN = 0, epN = 0, firstOk = -1;
+      for (var k = 0; k < srcs.length; k++) if (srcs[k] && srcs[k].ok) { okN++; epN += srcs[k].eps; }
+      for (var k2 = 0; k2 < feeds.length; k2++) if (feeds[k2] && feeds[k2].ok && firstOk < 0) firstOk = k2;
+      mmsg("解析完成 " + okN + "/" + urls.length + " 源（共 " + epN + " 集）——确认右侧节目后下发", false);
+      $("ppPush").style.display = "";
+      if (firstOk >= 0) { sel = firstOk; renderLeft(); renderRight(); }
+      return;
+    }
+    var u = urls[i];
+    var mock = MOCK[i % MOCK.length];
+    var ok = true; /* 定稿演示：全成功（与真机实测一致） */
+    srcs.push(ok ? { url: u, ok: true, eps: mock.eps, title: mock.title }
+                 : { url: u, ok: false, err: "不是 RSS 或无有效条目" });
+    feeds.push(ok ? { url: u, ok: true, title: mock.title, epsList: mock.epsList }
+                  : { url: u, ok: false, err: "不是 RSS 或无有效条目" });
+    i++;
+    bar(4 + 92 * i / urls.length);
+    mmsg("解析中 " + i + "/" + urls.length + "…");
+    renderLeft();
+  }, 650);
+};
+function closePp() {
+  $("ppWrap").style.display = "none";
+  if (busy) { clearInterval(timer); busy = false; $("msgParse").textContent = "已取消解析"; }
+}
+$("ppX").onclick = closePp;
+$("ppClose").onclick = closePp;
+$("ppWrap").onclick = function (e) { if (e.target === $("ppWrap")) closePp(); };
+$("ppPush").onclick = function () {
+  $("ppPush").disabled = true; bar(0); mmsg("下发中 0/11 块…");
+  var p = 0;
+  var t = setInterval(function () {
+    p += 9;
+    if (p >= 92) {
+      clearInterval(t);
+      mmsg("设备导入中…");
+      setTimeout(function () {
+        bar(100);
+        var okN = 0, epN = 0;
+        for (var k = 0; k < srcs.length; k++) if (srcs[k] && srcs[k].ok) { okN++; epN += srcs[k].eps; }
+        mmsg("下发完成：" + okN + "主题" + epN + "集", false);
+        $("devState").textContent = "设备：" + okN + "主题" + epN + "集";
+        $("ppPush").disabled = false; $("ppPush").style.display = "none";
+        $("msgParse").textContent = "下发完成：" + okN + "主题" + epN + "集"; $("msgParse").className = "msg ok";
+      }, 900);
+      return;
+    }
+    mmsg("下发中 " + Math.min(11, Math.ceil(p / 8.4)) + "/11 块…");
+    bar(p);
+  }, 160);
+};
+</script>
+</body>
+</html>

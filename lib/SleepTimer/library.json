@@ -1,0 +1,8 @@
+{
+    "name": "SleepTimer",
+    "version": "1.0.0",
+    "description": "定时休眠（sleep timer）：N 小时后屏障+断电+deep sleep，拨轮按压/BOOT 键唤醒",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

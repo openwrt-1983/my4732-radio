@@ -1,0 +1,8 @@
+{
+  "name": "OtaAgent",
+  "version": "1.0.0",
+  "description": "OTA 固件升级 + 开机心跳上报（docs/OTA与心跳上报方案.md；OtaVersion.h 纯函数 native 可测）",
+  "license": "MIT",
+  "frameworks": "*",
+  "platforms": "*"
+}

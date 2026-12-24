@@ -1,0 +1,7 @@
+{
+  "name": "RadioBands",
+  "version": "1.0.0",
+  "description": "波段表唯一真源+广播地区（§28；纯逻辑，固件/native/sim 三环境共用，无锁单写者）",
+  "frameworks": "*",
+  "platforms": "*"
+}

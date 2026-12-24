@@ -1,0 +1,8 @@
+{
+    "name": "Battery",
+    "version": "1.0.0",
+    "description": "电池电压采样模块（GPIO4 ADC + esp_adc_cal 校准，16 连采均值）",
+    "license": "MIT",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

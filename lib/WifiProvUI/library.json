@@ -1,0 +1,12 @@
+{
+  "name": "WifiProvUI",
+  "version": "1.0.0",
+  "description": "WiFi 配网页：lv_qrcode 128 热点凭据码 + 状态行 + 拨轮退出（docs/WiFi配网方案.md §8.1）",
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "dependencies": {
+    "AppUI": "*",
+    "WifiProv": "*"
+  }
+}
