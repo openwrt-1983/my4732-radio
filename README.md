@@ -136,7 +136,9 @@ python tools/build_sim_win.py  # 模拟器：Win32 可交互窗口
 | 菜单图标 | `lib/MainMenu/icons` | MIT（Microsoft Fluent Emoji，经 `tools/gen_menu_icons.py` 转换） | — |
 | 天气图标 | `lib/WeatherUI/icons` | MIT（Bas Milius） | — |
 | DSEG7 数码管字体 | 远程控制网页内嵌 | SIL OFL 1.1 | 保留版权声明 |
-| 构建期拉取依赖 | `platformio.ini` lib_deps | lvgl（MIT）、PU2CLR SI4735（MIT） | 编译产物分发时随附各自许可 |
+| LVGL 图形库 | `lib/lvgl` | MIT（上游 lvgl/lvgl v9.6.0，已 vendor） | 保留版权声明 |
+| PU2CLR SI4735 收音芯片库 | `lib/SI4735` | MIT（上游 pu2clr/SI4735 v2.1.8，已 vendor） | 保留版权声明 |
+| 构建期平台包 | `platformio.ini` `platform` | pioarduino platform-espressif32（由 PlatformIO 自动安装） | 编译产物分发时随附各自许可 |
 
 ## 免责声明
 
